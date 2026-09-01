@@ -54,6 +54,22 @@ object ProfileMethodChannel {
                         Log.d(TAG, "Active font id set: $fontId")
                         result.success(null)
                     }
+                    "setOverlayCountdownSeconds" -> {
+                        // Pavimento del countdown dell'overlay: stessa strada
+                        // del font (preferenza globale → store cross-process).
+                        // Argomento assente ⇒ default, mai 0: un channel
+                        // malformato non deve poter azzerare la frizione.
+                        val seconds = call.argument<Int>("seconds")
+                            ?: UiSettingsStore.DEFAULT_OVERLAY_COUNTDOWN_SECONDS
+                        activityRef?.let {
+                            UiSettingsStore.setOverlayCountdownSeconds(
+                                it.applicationContext,
+                                seconds,
+                            )
+                        }
+                        Log.d(TAG, "Overlay countdown seconds set: $seconds")
+                        result.success(null)
+                    }
                     "setAppLocale" -> {
                         val tag = call.argument<String>("languageTag").orEmpty()
                         applyAppLocale(tag)

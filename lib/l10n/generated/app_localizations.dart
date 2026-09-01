@@ -374,6 +374,48 @@ abstract class AppLocalizations {
   /// **'Unlock challenge'**
   String get unlockChallengeTitle;
 
+  /// No description provided for @overlayTimerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Overlay timer'**
+  String get overlayTimerTitle;
+
+  /// No description provided for @overlayTimerHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'The countdown lasts {seconds} seconds'**
+  String overlayTimerHeadline(int seconds);
+
+  /// No description provided for @overlayTimerExplainer.
+  ///
+  /// In en, this message translates to:
+  /// **'When a blocked app is stopped, the block screen counts down before \"Open anyway\" can be tapped. That wait is the whole point: it gives you time to notice you didn\'t really mean to open it.'**
+  String get overlayTimerExplainer;
+
+  /// No description provided for @overlayTimerHowLong.
+  ///
+  /// In en, this message translates to:
+  /// **'How long'**
+  String get overlayTimerHowLong;
+
+  /// No description provided for @overlayTimerSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String overlayTimerSeconds(int seconds);
+
+  /// No description provided for @overlayTimerFloorNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a minimum: {seconds} seconds is the shortest the countdown can be. When you keep pushing past a daily limit the block screen makes it longer on its own, and this setting never shortens it.'**
+  String overlayTimerFloorNote(int seconds);
+
+  /// No description provided for @overlayTimerActionShorten.
+  ///
+  /// In en, this message translates to:
+  /// **'shorten the block screen countdown'**
+  String get overlayTimerActionShorten;
+
   /// No description provided for @strictModeTitle.
   ///
   /// In en, this message translates to:

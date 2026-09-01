@@ -53,6 +53,23 @@
   "notificationFilterTitle": "Filtro notifiche",
   "unlockChallengeTitle": "Sfida di sblocco",
 
+  "overlayTimerTitle": "Timer dell'overlay",
+  "overlayTimerHeadline": "Il conto alla rovescia dura {seconds} secondi",
+  "@overlayTimerHeadline": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "overlayTimerExplainer": "Quando un'app bloccata viene fermata, la schermata di blocco fa un conto alla rovescia prima che \"Apri lo stesso\" diventi toccabile. L'attesa è tutto il punto: ti dà il tempo di accorgerti che non volevi davvero aprirla.",
+  "overlayTimerHowLong": "Quanto dura",
+  "overlayTimerSeconds": "{seconds}s",
+  "@overlayTimerSeconds": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "overlayTimerFloorNote": "È un minimo: {seconds} secondi è la durata più breve che il conto alla rovescia può avere. Quando insisti a sforare un limite giornaliero la schermata di blocco lo allunga da sé, e questa impostazione non lo accorcia mai.",
+  "@overlayTimerFloorNote": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "overlayTimerActionShorten": "accorciare il conto alla rovescia della schermata di blocco",
+
   "strictModeTitle": "Modalità rigida",
   "strictModeStatusOn": "Modalità rigida ATTIVA",
   "strictModeStatusOff": "Modalità rigida SPENTA",

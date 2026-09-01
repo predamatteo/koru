@@ -87,6 +87,13 @@ void main() {
       expect(calls.first.arguments, {'fontId': 2});
     });
 
+    test('setOverlayCountdownSeconds sends seconds argument', () async {
+      setMockHandler((_) async => null);
+      await ProfileChannel().setOverlayCountdownSeconds(20);
+      expect(calls.first.method, 'setOverlayCountdownSeconds');
+      expect(calls.first.arguments, {'seconds': 20});
+    });
+
     test('multiple calls accumulate in order', () async {
       setMockHandler((_) async => null);
       final c = ProfileChannel();

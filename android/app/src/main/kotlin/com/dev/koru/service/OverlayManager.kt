@@ -241,6 +241,14 @@ class OverlayManager(private val context: Context) : LifecycleOwner, SavedStateR
     private val _reason = mutableStateOf(BlockReason.APP_BLOCKED)
     private val _config = mutableStateOf(OverlayConfig.DEFAULT)
 
+    /// Pavimento del countdown scelto dall'utente in Impostazioni, propagato
+    /// via [UiSettingsStore]. Rinfrescato a ogni [show] e non in
+    /// [buildComposeView] di proposito: il path di riuso (stesso package, la
+    /// ComposeView non viene ricreata) non passa da lì, e resterebbe fermo al
+    /// valore letto quando la finestra è stata creata.
+    private val _countdownFloorSec =
+        mutableStateOf(UiSettingsStore.DEFAULT_OVERLAY_COUNTDOWN_SECONDS)
+
     /// Callback quando l'utente tocca "Go back" → torna alla home.
     ///
     /// @param forceHome `true` quando il caller vuole una HOME "dura": non è
@@ -325,6 +333,8 @@ class OverlayManager(private val context: Context) : LifecycleOwner, SavedStateR
         _profileEmoji.value = profileEmoji
         _bypassPolicy.value = bypassPolicy
         _blockedDomain.value = blockedDomain
+        // Read cache-ata (FileBackedStore): solo la primissima tocca il disco.
+        _countdownFloorSec.value = UiSettingsStore.overlayCountdownSeconds(context)
         // Nuovo blocco = nessuno stato di lancio residuo. DEVE stare qui, sopra
         // l'early-return: il riuso con stesso pkg non ricrea la ComposeView e
         // l'overlay resterebbe fermo su "Opening …" invece di bloccare.
@@ -433,6 +443,7 @@ class OverlayManager(private val context: Context) : LifecycleOwner, SavedStateR
                         profileTitle = _profileTitle.value,
                         reason = _reason.value,
                         config = _config.value,
+                        countdownFloorSec = _countdownFloorSec.value,
                         profileEmoji = _profileEmoji.value,
                         bypassPolicy = _bypassPolicy.value,
                         launching = _launching.value,

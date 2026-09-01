@@ -53,6 +53,23 @@
   "notificationFilterTitle": "Notification filter",
   "unlockChallengeTitle": "Unlock challenge",
 
+  "overlayTimerTitle": "Overlay timer",
+  "overlayTimerHeadline": "The countdown lasts {seconds} seconds",
+  "@overlayTimerHeadline": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "overlayTimerExplainer": "When a blocked app is stopped, the block screen counts down before \"Open anyway\" can be tapped. That wait is the whole point: it gives you time to notice you didn't really mean to open it.",
+  "overlayTimerHowLong": "How long",
+  "overlayTimerSeconds": "{seconds}s",
+  "@overlayTimerSeconds": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "overlayTimerFloorNote": "This is a minimum: {seconds} seconds is the shortest the countdown can be. When you keep pushing past a daily limit the block screen makes it longer on its own, and this setting never shortens it.",
+  "@overlayTimerFloorNote": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "overlayTimerActionShorten": "shorten the block screen countdown",
+
   "strictModeTitle": "Strict mode",
   "strictModeStatusOn": "Strict mode is ON",
   "strictModeStatusOff": "Strict mode is OFF",

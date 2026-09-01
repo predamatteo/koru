@@ -7,6 +7,7 @@ import '../../../core/constants/koru_locale.dart';
 import '../../../core/constants/layout.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../providers/locale_provider.dart';
+import '../../providers/overlay_countdown_provider.dart';
 // Monochrome rimosso dalle Impostazioni: vedi la tile commentata nella sezione
 // Appearance, la classe `_SwitchTile` in fondo al file e il filtro in `app.dart`.
 // import '../../providers/monochrome_provider.dart';
@@ -107,6 +108,14 @@ class SettingsScreen extends ConsumerWidget {
                   icon: Icons.hourglass_bottom_outlined,
                   title: l10n.appLimitsTitle,
                   onTap: () => context.push('/settings/app-limits'),
+                ),
+                _Tile(
+                  icon: Icons.timer_outlined,
+                  title: l10n.overlayTimerTitle,
+                  value: l10n.overlayTimerSeconds(
+                    ref.watch(overlayCountdownProvider),
+                  ),
+                  onTap: () => context.push('/settings/overlay-timer'),
                 ),
                 _Tile(
                   icon: Icons.notifications_off_outlined,

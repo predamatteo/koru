@@ -29,6 +29,7 @@ import '../../presentation/screens/settings/sub_screens/notification_filter_scre
 import '../../presentation/screens/settings/sub_screens/font_screen.dart';
 import '../../presentation/screens/settings/sub_screens/language_screen.dart';
 import '../../presentation/screens/settings/sub_screens/launcher_settings_screen.dart';
+import '../../presentation/screens/settings/sub_screens/overlay_timer_screen.dart';
 import '../../presentation/screens/settings/sub_screens/permissions_screen.dart';
 import '../../presentation/screens/settings/sub_screens/strict_mode_screen.dart';
 import '../../presentation/screens/settings/sub_screens/unlock_challenge_screen.dart';
@@ -321,6 +322,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'unlock-challenge',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) => const UnlockChallengeScreen(),
+                  ),
+                  GoRoute(
+                    path: 'overlay-timer',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => const OverlayTimerScreen(),
                   ),
                   GoRoute(
                     path: 'font',

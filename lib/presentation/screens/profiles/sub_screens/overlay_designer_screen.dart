@@ -11,6 +11,7 @@ import '../../../../platform/blocking_channel.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../providers/achievements_provider.dart';
 import '../../../providers/app_list_provider.dart';
+import '../../../providers/overlay_countdown_provider.dart';
 import '../../../widgets/koru_pull_to_refresh.dart';
 import '../../block_overlay/block_overlay_screen.dart';
 import '../../block_overlay/overlay_config_style.dart';
@@ -212,11 +213,17 @@ class _OverlayDesignerScreenState extends ConsumerState<OverlayDesignerScreen> {
             ),
             const SizedBox(height: 24),
             _SectionHeader(l10n.overlayDesignerCountdown),
+            // Il minimo è lo stesso pavimento globale di Impostazioni ›
+            // Disciplina › Timer dell'overlay: sotto quella soglia il native
+            // rialzerebbe comunque il countdown, quindi offrirla qui
+            // mostrerebbe un valore che non viene mai applicato.
             Slider(
-              value: _config.countdownSeconds.toDouble(),
-              min: 3,
-              max: 30,
-              divisions: 27,
+              value: _config.countdownSeconds
+                  .clamp(kOverlayCountdownMinSeconds, 60)
+                  .toDouble(),
+              min: kOverlayCountdownMinSeconds.toDouble(),
+              max: 60,
+              divisions: 60 - kOverlayCountdownMinSeconds,
               label: l10n.overlayDesignerSeconds(_config.countdownSeconds),
               onChanged: (v) => setState(
                 () => _config = _config.copyWith(countdownSeconds: v.round()),

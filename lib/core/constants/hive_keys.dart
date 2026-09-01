@@ -24,6 +24,12 @@ class HiveKeys {
   static const String lastMoodCheckInDay = 'LAST_MOOD_CHECK_IN_DAY';
   static const String firstInstallTimestamp = 'FIRST_INSTALL_TIMESTAMP';
 
+  /// Durata minima, in secondi, del countdown dell'overlay di blocco. È un
+  /// pavimento globale: il native lo alza sopra il countdown per-app e sopra
+  /// l'override della frizione progressiva, mai sotto. Assente ⇒
+  /// `kOverlayCountdownDefaultSeconds`.
+  static const String overlayCountdownSeconds = 'OVERLAY_COUNTDOWN_SECONDS';
+
   /// Livello della sfida di sblocco richiesta per DISATTIVARE una protezione
   /// (`UnlockChallengeLevel.storageValue`: `off`/`gentle`/`standard`/
   /// `stubborn`). Assente o non riconosciuto ⇒ `off`.

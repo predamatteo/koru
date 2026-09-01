@@ -150,6 +150,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unlockChallengeTitle => 'Unlock challenge';
 
   @override
+  String get overlayTimerTitle => 'Overlay timer';
+
+  @override
+  String overlayTimerHeadline(int seconds) {
+    return 'The countdown lasts $seconds seconds';
+  }
+
+  @override
+  String get overlayTimerExplainer =>
+      'When a blocked app is stopped, the block screen counts down before \"Open anyway\" can be tapped. That wait is the whole point: it gives you time to notice you didn\'t really mean to open it.';
+
+  @override
+  String get overlayTimerHowLong => 'How long';
+
+  @override
+  String overlayTimerSeconds(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String overlayTimerFloorNote(int seconds) {
+    return 'This is a minimum: $seconds seconds is the shortest the countdown can be. When you keep pushing past a daily limit the block screen makes it longer on its own, and this setting never shortens it.';
+  }
+
+  @override
+  String get overlayTimerActionShorten => 'shorten the block screen countdown';
+
+  @override
   String get strictModeTitle => 'Strict mode';
 
   @override

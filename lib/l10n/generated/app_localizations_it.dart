@@ -150,6 +150,35 @@ class AppLocalizationsIt extends AppLocalizations {
   String get unlockChallengeTitle => 'Sfida di sblocco';
 
   @override
+  String get overlayTimerTitle => 'Timer dell\'overlay';
+
+  @override
+  String overlayTimerHeadline(int seconds) {
+    return 'Il conto alla rovescia dura $seconds secondi';
+  }
+
+  @override
+  String get overlayTimerExplainer =>
+      'Quando un\'app bloccata viene fermata, la schermata di blocco fa un conto alla rovescia prima che \"Apri lo stesso\" diventi toccabile. L\'attesa è tutto il punto: ti dà il tempo di accorgerti che non volevi davvero aprirla.';
+
+  @override
+  String get overlayTimerHowLong => 'Quanto dura';
+
+  @override
+  String overlayTimerSeconds(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String overlayTimerFloorNote(int seconds) {
+    return 'È un minimo: $seconds secondi è la durata più breve che il conto alla rovescia può avere. Quando insisti a sforare un limite giornaliero la schermata di blocco lo allunga da sé, e questa impostazione non lo accorcia mai.';
+  }
+
+  @override
+  String get overlayTimerActionShorten =>
+      'accorciare il conto alla rovescia della schermata di blocco';
+
+  @override
   String get strictModeTitle => 'Modalità rigida';
 
   @override

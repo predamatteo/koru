@@ -78,6 +78,7 @@ internal fun BlockedScreen(
     profileEmoji: String?,
     bypassPolicy: BypassPolicy,
     launching: Boolean,
+    countdownFloorSec: Int = UiSettingsStore.DEFAULT_OVERLAY_COUNTDOWN_SECONDS,
     onGoHome: (forceHome: Boolean) -> Unit,
     onBypass: (durationMs: Long) -> Unit,
     onChallengeRequired: () -> Unit = {},
@@ -254,8 +255,15 @@ internal fun BlockedScreen(
             // (8s) è troppo basso quando l'utente sta provando a sforare un
             // limite per la 4ª volta — la BypassPolicy del USAGE_LIMIT non
             // strict lo allunga (15→30→60→120s).
-            val effectiveCountdownSec =
-                bypassPolicy.countdownSecondsOverride ?: config.countdownSeconds
+            //
+            // [countdownFloorSec] è la preferenza globale (Impostazioni ›
+            // Disciplina › Timer dell'overlay) e si applica come PAVIMENTO su
+            // entrambi — vedi [resolveCountdownSeconds] per il perché.
+            val effectiveCountdownSec = resolveCountdownSeconds(
+                configSeconds = config.countdownSeconds,
+                overrideSeconds = bypassPolicy.countdownSecondsOverride,
+                floorSeconds = countdownFloorSec,
+            )
 
             // CTA primaria sopra: "Don't open" è l'azione che vogliamo
             // incoraggiare, quindi sta in cima; il timer/countdown (escape hatch

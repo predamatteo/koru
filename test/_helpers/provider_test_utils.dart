@@ -94,6 +94,12 @@ TestHarness buildTestContainer({List<Override> extra = const []}) {
   // scelta al per-app locale di Android in fire-and-forget.
   when(() => profileCh.setAppLocale(any())).thenAnswer((_) async {});
 
+  // Idem per il pavimento del countdown dell'overlay
+  // (`OverlayCountdownNotifier.set()`).
+  when(
+    () => profileCh.setOverlayCountdownSeconds(any()),
+  ).thenAnswer((_) async {});
+
   final container = ProviderContainer(overrides: [
     appDatabaseProvider.overrideWithValue(db),
     hiveSettingsServiceProvider.overrideWithValue(hive),

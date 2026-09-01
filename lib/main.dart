@@ -12,6 +12,7 @@ import 'package:koru/core/diagnostics/perf_observer.dart';
 import 'package:koru/data/database/app_database.dart';
 import 'package:koru/data/local/hive_settings_service.dart';
 import 'package:koru/platform/profile_channel.dart';
+import 'package:koru/presentation/providers/overlay_countdown_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,14 +48,24 @@ Future<void> main() async {
     ),
   );
 
-  // Allinea il font dell'overlay di blocco nativo (processo :accessibility, che
-  // non legge Hive) alla preferenza salvata. Post-first-frame: garantisce che i
-  // MethodChannel nativi siano registrati. Fire-and-forget; un fallimento viene
-  // recuperato al prossimo cambio font o al prossimo avvio. Copre la migrazione
-  // di chi aveva gia' un font custom prima di questa feature.
+  // Allinea l'overlay di blocco nativo (processo :accessibility, che non legge
+  // Hive) alle preferenze salvate: font e durata minima del countdown.
+  // Post-first-frame: garantisce che i MethodChannel nativi siano registrati.
+  // Fire-and-forget; un fallimento viene recuperato al prossimo cambio o al
+  // prossimo avvio. Copre la migrazione di chi aveva gia' un font custom prima
+  // di quella feature, e di chi aggiorna da una build senza questa.
   WidgetsBinding.instance.addPostFrameCallback((_) {
+    final channel = ProfileChannel();
     final fontId =
         hiveSettings.getInt(HiveKeys.uiStateBox, HiveKeys.activeFontId);
-    unawaited(ProfileChannel().setActiveFontId(fontId).catchError((_) {}));
+    unawaited(channel.setActiveFontId(fontId).catchError((_) {}));
+    final countdownSeconds = hiveSettings.getInt(
+      HiveKeys.settingsBox,
+      HiveKeys.overlayCountdownSeconds,
+      defaultValue: kOverlayCountdownDefaultSeconds,
+    );
+    unawaited(
+      channel.setOverlayCountdownSeconds(countdownSeconds).catchError((_) {}),
+    );
   });
 }
