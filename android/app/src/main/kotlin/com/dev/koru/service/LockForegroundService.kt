@@ -282,9 +282,18 @@ class LockForegroundService : Service() {
 
         lockRunnable = LockRunnable(
             context = applicationContext,
-            onBlock = { packageName, appLabel, profile, relation ->
+            onBlock = { packageName, appLabel, profile, relation, intervals ->
                 Log.d(TAG, "[BACKUP] Blocking $packageName (${profile.title})")
-                val config = OverlayConfig.fromJsonString(relation?.overlayConfigJson)
+                // Stessa policy del path primario: budget di skip del profilo
+                // (tetto esaurito ⇒ lucchetto invece del countdown). Se questo
+                // ramo divergesse, morire l'AccessibilityService diventerebbe
+                // un modo per riavere gli "Apri comunque".
+                val (config, skipPolicy) = SkipAllowancePolicy.buildProfileBlockOverlay(
+                    context = applicationContext,
+                    profile = profile,
+                    intervals = intervals,
+                    baseConfig = OverlayConfig.fromJsonString(relation?.overlayConfigJson),
+                )
                 // O9: addView/setContent richiedono main thread. Senza
                 // mainHandler.post abbiamo visto rare CalledFromWrongThread
                 // su alcuni Samsung quando il polling thread è particolarmente
@@ -297,6 +306,7 @@ class LockForegroundService : Service() {
                         reason = BlockReason.APP_BLOCKED,
                         config = config,
                         profileEmoji = profile.emoji,
+                        bypassPolicy = skipPolicy,
                     )
                     silenceMediaFor(packageName, BlockReason.APP_BLOCKED)
                 }

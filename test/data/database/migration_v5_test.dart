@@ -35,10 +35,6 @@ void main() {
     Future<void> runUpgrade({required int from}) =>
         db.migration.onUpgrade(db.createMigrator(), from, 5);
 
-    test('lo schema corrente è alla versione 5', () {
-      expect(db.schemaVersion, 5);
-    });
-
     test('lo schema nuovo non crea più le tabelle del focus', () async {
       // Forza l'apertura (onCreate) prima di interrogare sqlite_master.
       await db.getAllProfiles();

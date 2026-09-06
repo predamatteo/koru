@@ -345,8 +345,29 @@ internal fun BlockedScreen(
                         letterSpacing = 0.3.sp,
                     )
                 }
+
+                // Budget di skip del profilo. Mostrato PRIMA di spenderlo: è
+                // l'informazione che rende la scelta consapevole ("me ne resta
+                // uno solo") invece di una sorpresa al blocco successivo.
+                val skips = bypassPolicy.skipAllowance
+                if (skips != null && !skips.unlimited) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = if (skips.remaining == 1) {
+                            "1 skip left in this session"
+                        } else {
+                            "${skips.remaining} skips left in this session"
+                        },
+                        color = KoruTextPrimary.copy(alpha = 0.60f),
+                        fontSize = 12.sp,
+                        letterSpacing = 0.3.sp,
+                    )
+                }
             } else {
-                LockedIndicator(reason = reason)
+                LockedIndicator(
+                    reason = reason,
+                    skipAllowance = bypassPolicy.skipAllowance,
+                )
             }
         }
     }
@@ -542,9 +563,17 @@ private fun ExtensionPromptSection(
 /// `allowBypassAfterCountdown == false` (strict mode). Comunica lo stato
 /// bloccato senza promettere un'azione che il sistema non permette.
 @Composable
-private fun LockedIndicator(reason: BlockReason) {
-    val text = when (reason) {
-        BlockReason.USAGE_LIMIT -> "🔒  Locked until tomorrow"
+private fun LockedIndicator(
+    reason: BlockReason,
+    skipAllowance: SkipAllowanceState? = null,
+) {
+    // Il lucchetto deve dire PERCHÉ non c'è la via d'uscita, altrimenti un
+    // blocco senza skip e un blocco che li ha finiti sono indistinguibili — e
+    // il secondo sembra un guasto a chi sa di averne avuti.
+    val text = when {
+        reason == BlockReason.USAGE_LIMIT -> "🔒  Locked until tomorrow"
+        skipAllowance != null && skipAllowance.allowance > 0 -> "🔒  No skips left"
+        skipAllowance != null -> "🔒  No skips allowed"
         else -> "🔒  Locked"
     }
     Box(

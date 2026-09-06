@@ -1448,7 +1448,14 @@ class KoruAccessibilityService : AccessibilityService() {
             )
             cfg to p
         } else {
-            baseConfig to BypassPolicy()
+            // L'estensione È uno skip: se non scalasse il budget del profilo
+            // basterebbe lasciar scadere il bypass e rinnovarlo all'infinito,
+            // e il tetto varrebbe solo per chi non sa aspettare.
+            // `matchingProfile` è lo stesso da cui questo prompt prende titolo
+            // ed emoji — per un'estensione su dominio è il profilo che blocca
+            // il BROWSER, non il sito: paga chi ha in carico il package, che è
+            // l'unica attribuzione ricostruibile qui.
+            profileBlockOverlay(matchingProfile?.id, relation, snapshot)
         }
         mainHandler.post {
             overlayManager?.show(
@@ -1687,7 +1694,9 @@ class KoruAccessibilityService : AccessibilityService() {
                     if (overlayOverAppPackage == packageName) return true
 
                     val appLabel = getAppLabel(packageName)
-                    val config = OverlayConfig.fromJsonString(decision.relation?.overlayConfigJson)
+                    val (config, skipPolicy) = profileBlockOverlay(
+                        decision.profileId, decision.relation, snapshot,
+                    )
                     // Reveal INLINE prima della scelta kick/over-app + go-home:
                     // l'overlay maschera subito, poi decidiamo se espellere o
                     // restare sopra l'app.
@@ -1698,6 +1707,7 @@ class KoruAccessibilityService : AccessibilityService() {
                         reason = BlockReason.APP_BLOCKED,
                         config = config,
                         profileEmoji = decision.profileEmoji,
+                        bypassPolicy = skipPolicy,
                     )
                     // Silenzia SUBITO, prima ancora di decidere kick vs over-app:
                     // in entrambi i casi l'app sta suonando ORA. Nel kick-out
@@ -1807,6 +1817,32 @@ class KoruAccessibilityService : AccessibilityService() {
                 return false
             }
         }
+    }
+
+    /**
+     * (config, policy) di un overlay di blocco PROFILE-SCOPED (app, sezione,
+     * sito, prompt di estensione). Unifica due cose che prima erano decise in
+     * cinque punti diversi: la config dell'overlay ereditata dalla relation e
+     * il budget di skip del profilo ([SkipAllowancePolicy]).
+     *
+     * Profilo non trovato nello snapshot ⇒ nessun tetto: preferiamo un blocco
+     * skippabile a un blocco che si indurisce per una race di ricarica dello
+     * snapshot.
+     */
+    private fun profileBlockOverlay(
+        profileId: Int?,
+        relation: NativeAppRelation?,
+        snapshot: ProfilesSnapshot,
+    ): Pair<OverlayConfig, BypassPolicy> {
+        val baseConfig = OverlayConfig.fromJsonString(relation?.overlayConfigJson)
+        val profile = snapshot.profiles.firstOrNull { it.id == profileId }
+            ?: return baseConfig to BypassPolicy()
+        return SkipAllowancePolicy.buildProfileBlockOverlay(
+            context = applicationContext,
+            profile = profile,
+            intervals = snapshot.profileIntervals[profile.id] ?: emptyList(),
+            baseConfig = baseConfig,
+        )
     }
 
     /// Costruisce una [BlockQuery] per il path accessibility con l'ambiente
@@ -1961,7 +1997,9 @@ class KoruAccessibilityService : AccessibilityService() {
 
             else -> { // APP_BLOCKED (WEBSITE/SECTION non raggiungibili da query per-app)
                 val profile = snapshot.profiles.firstOrNull { it.id == block.profileId }
-                val config = OverlayConfig.fromJsonString(block.relation?.overlayConfigJson)
+                val (config, skipPolicy) = profileBlockOverlay(
+                    block.profileId, block.relation, snapshot,
+                )
                 mainHandler.post {
                     overlayManager?.show(
                         packageName = packageName,
@@ -1970,6 +2008,7 @@ class KoruAccessibilityService : AccessibilityService() {
                         reason = BlockReason.APP_BLOCKED,
                         config = config,
                         profileEmoji = block.profileEmoji,
+                        bypassPolicy = skipPolicy,
                     )
                     // PRE-LANCIO: solo layer chirurgico (vedi sopra).
                     silenceMediaFor(packageName, BlockReason.APP_BLOCKED, isForeground = false)
@@ -2121,7 +2160,9 @@ class KoruAccessibilityService : AccessibilityService() {
         val profile = snapshot.profiles.firstOrNull { it.id == block.profileId }
         Log.w(TAG, ">>> BLOCKING SECTION ${detected.wireId} in $packageName by '${block.profileTitle}'")
         val appLabel = getAppLabel(packageName)
-        val config = OverlayConfig.fromJsonString(block.relation?.overlayConfigJson)
+        val (config, skipPolicy) = profileBlockOverlay(
+            block.profileId, block.relation, snapshot,
+        )
         mainHandler.post {
             overlayManager?.show(
                 packageName = packageName,
@@ -2130,6 +2171,7 @@ class KoruAccessibilityService : AccessibilityService() {
                 reason = BlockReason.SECTION_BLOCKED,
                 config = config,
                 profileEmoji = block.profileEmoji,
+                bypassPolicy = skipPolicy,
                 // CR-07: scope del bypass = `section:<wireId>` (era null). Senza
                 // questo, "Open anyway" su una sezione marcava il bypass keyed
                 // all'INTERO package, ma il guard dell'evaluator legge la chiave
@@ -2245,13 +2287,23 @@ class KoruAccessibilityService : AccessibilityService() {
             // smonta correttamente l'overlay (era un bug: dopo blocco
             // website l'overlay restava montato anche su tab pulita).
             currentlyBlockingPackage = packageName
+            // Il sito è bloccato dal profilo, quindi consuma lo STESSO budget
+            // di skip delle app: senza, l'utente col tetto esaurito su
+            // Instagram-app aprirebbe instagram.com dal browser senza attrito.
+            // `relation = null`: un blocco di dominio non ha una relation
+            // per-app da cui ereditare il branding dell'overlay.
+            val (siteConfig, siteSkipPolicy) = profileBlockOverlay(
+                block.profileId, null, snapshot,
+            )
             mainHandler.post {
                 overlayManager?.show(
                     packageName = packageName,
                     appLabel = detected.domain,
                     profileTitle = block.profileTitle,
                     reason = BlockReason.WEBSITE_BLOCKED,
+                    config = siteConfig,
                     profileEmoji = block.profileEmoji,
+                    bypassPolicy = siteSkipPolicy,
                     blockedDomain = block.bypassScopeDomain,
                 )
                 // Un video incorporato nella pagina bloccata continua a suonare

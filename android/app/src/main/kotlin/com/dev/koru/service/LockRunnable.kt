@@ -27,7 +27,13 @@ import java.util.Calendar
  */
 class LockRunnable(
     private val context: Context,
-    private val onBlock: (String, String, NativeProfile, NativeAppRelation?) -> Unit,
+    /// `intervals` sono le fasce del profilo che sta bloccando: servono al
+    /// backup per calcolare la sessione di [SkipAllowancePolicy] esattamente
+    /// come fa il path primario. Senza, il budget di skip sarebbe applicato
+    /// solo quando l'AccessibilityService è vivo.
+    private val onBlock: (
+        String, String, NativeProfile, NativeAppRelation?, List<NativeInterval>,
+    ) -> Unit,
     private val onLimitBlock: (pkg: String, appLabel: String, limitMinutes: Int, todayMs: Long) -> Unit,
     private val onUnblock: () -> Unit,
 ) : Runnable {
@@ -314,7 +320,13 @@ class LockRunnable(
                         currentlyBlockingPackage = pkg
                         val appLabel = getAppLabel(pkg)
                         Log.w(TAG, ">>> [BACKUP] BLOCKING $pkg ($appLabel) by profile '${profile.title}'")
-                        onBlock(pkg, appLabel, profile, decision.relation)
+                        onBlock(
+                            pkg,
+                            appLabel,
+                            profile,
+                            decision.relation,
+                            profileIntervals[profile.id] ?: emptyList(),
+                        )
                         try {
                             NativeDatabase.insertBlockSession(context, pkg, System.currentTimeMillis())
                         } catch (_: Exception) {}

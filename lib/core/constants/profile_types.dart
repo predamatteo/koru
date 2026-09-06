@@ -22,6 +22,34 @@ abstract class BlockingMode {
   static const int allowlist = 1; // blocca tutto tranne le app selezionate
 }
 
+/// Skip ("Apri comunque") che un profilo concede per sessione di blocco —
+/// `Profile.skipAllowance`.
+///
+/// Il valore lo legge anche il lato nativo (`SkipAllowancePolicy.kt`), che ne
+/// mirror-a la semantica: qui c'è il vocabolario, lì l'enforcement.
+abstract class SkipAllowance {
+  /// Nessun tetto: comportamento storico, ed è il default di un profilo nuovo.
+  static const int unlimited = -1;
+
+  /// Nessuno skip: il blocco è definitivo finché il profilo è attivo. È la
+  /// forma "permanente", la stessa che ha un limite giornaliero esaurito.
+  static const int none = 0;
+
+  /// Le scelte offerte nell'editor, dalla più severa alla più permissiva.
+  /// L'ordine È la scala: [isWeakening] ci legge la direzione del cambiamento.
+  static const List<int> options = [none, 1, 2, 3, 5, unlimited];
+
+  /// Passare da [from] a [to] INDEBOLISCE la protezione? Solo questa
+  /// direzione passa dalla sfida di sblocco — alzare il tetto (o toglierlo)
+  /// concede più vie d'uscita, abbassarlo ne toglie ed è sempre gratis.
+  static bool isWeakening(int from, int to) => _rank(to) > _rank(from);
+
+  /// `unlimited` è -1 ma è il valore PIÙ permissivo di tutti: senza questa
+  /// normalizzazione un confronto numerico lo leggerebbe come il più severo,
+  /// e togliere il tetto sarebbe l'unico indebolimento non gateato.
+  static int _rank(int value) => value < 0 ? 1 << 30 : value;
+}
+
 /// Valori speciali di [Profile.pausedUntil].
 abstract class PausedUntil {
   static const int notPaused = 0;

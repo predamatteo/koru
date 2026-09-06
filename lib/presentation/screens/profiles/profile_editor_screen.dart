@@ -89,6 +89,15 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
   /// sblocco: cancellare un profilo ACCESO è a tutti gli effetti spegnerlo.
   bool _isEnabled = false;
 
+  /// Skip ("Apri comunque") concessi per sessione di blocco: -1 illimitati
+  /// (default storico), 0 nessuno = blocco permanente, >0 il massimo.
+  int _skipAllowance = SkipAllowance.unlimited;
+
+  /// Valore con cui il profilo è stato caricato: serve a capire la DIREZIONE
+  /// del cambiamento al salvataggio — alzarlo indebolisce la protezione e
+  /// passa dalla sfida di sblocco, abbassarlo è gratis.
+  int _loadedSkipAllowance = SkipAllowance.unlimited;
+
   @override
   void dispose() {
     _titleController.dispose();
@@ -126,6 +135,8 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
       _isEnabled = profile.isEnabled;
       _titleController.text = profile.title;
       _emoji = profile.emoji == 'NoIcon' ? '🌿' : profile.emoji;
+      _skipAllowance = profile.skipAllowance;
+      _loadedSkipAllowance = profile.skipAllowance;
       _dayFlags = profile.dayFlags;
       _blockingMode = profile.blockingMode;
       _typeCombinations = profile.typeCombinations;
@@ -292,6 +303,20 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
       );
       return;
     }
+    // Concedere PIÙ skip è un indebolimento della protezione, quindi passa
+    // dalla sfida di sblocco; toglierne è gratis (vedi [SkipAllowance]). Su un
+    // profilo nuovo non c'è niente da indebolire: non esisteva.
+    if (!widget.isNew &&
+        SkipAllowance.isWeakening(_loadedSkipAllowance, _skipAllowance)) {
+      final granted = await requireUnlockChallenge(
+        context,
+        ref,
+        action: AppLocalizations.of(context).profileEditorActionRaiseSkips,
+      );
+      if (!granted) return;
+      if (!mounted) return;
+    }
+
     final repo = ref.read(profileRepositoryProvider);
     final typeCombinations = _timeEnabled
         ? ProfileType.addType(_typeCombinations, ProfileType.time)
@@ -305,6 +330,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
         dayFlags: _dayFlags,
         blockingMode: _blockingMode,
         typeCombinations: typeCombinations,
+        skipAllowance: _skipAllowance,
       );
     } else {
       profileId = widget.profileId!;
@@ -315,6 +341,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
         dayFlags: _dayFlags,
         blockingMode: _blockingMode,
         typeCombinations: typeCombinations,
+        skipAllowance: _skipAllowance,
       );
     }
 
@@ -797,6 +824,50 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
             ),
             const SizedBox(height: 24),
 
+            // ── Skip consentiti ────────────────────────────────────────
+            _Label(l10n.profileEditorSectionSkips),
+            const SizedBox(height: 10),
+            _Card(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SkipAllowanceChips(
+                    value: _skipAllowance,
+                    onChanged: (v) => setState(() => _skipAllowance = v),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    switch (_skipAllowance) {
+                      SkipAllowance.unlimited =>
+                        l10n.profileEditorSkipsHintUnlimited,
+                      SkipAllowance.none => l10n.profileEditorSkipsHintNone,
+                      final n => l10n.profileEditorSkipsHintCount(n),
+                    },
+                    style: const TextStyle(
+                      color: KoruColors.textSecondary,
+                      fontSize: 13,
+                      height: 1.3,
+                    ),
+                  ),
+                  // La nota sulla sessione ha senso solo quando c'è un budget
+                  // da esaurire: con "illimitati" o "nessuno" non esiste
+                  // nessun contatore che si azzeri.
+                  if (_skipAllowance > 0) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.profileEditorSkipsSessionNote,
+                      style: TextStyle(
+                        color: KoruColors.textSecondary.withAlpha(170),
+                        fontSize: 12,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+
             // ── WiFi ───────────────────────────────────────────────────
             _Label(l10n.profileEditorSectionOnlyOnWifi),
             const SizedBox(height: 10),
@@ -888,6 +959,40 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
 }
 
 // ─── Primitives ─────────────────────────────────────────────────────────────
+
+/// Selettore del budget di skip. Chip discrete invece di uno slider: i valori
+/// sono pochi e non sono equivalenti fra loro — "nessuno" e "illimitati" sono
+/// due modi di bloccare, non due estremi di una scala continua, e su uno
+/// slider sarebbero due posizioni indistinguibili dalle altre.
+class _SkipAllowanceChips extends StatelessWidget {
+  const _SkipAllowanceChips({required this.value, required this.onChanged});
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final option in SkipAllowance.options)
+          ChoiceChip(
+            label: Text(switch (option) {
+              SkipAllowance.unlimited => l10n.profileEditorSkipsUnlimited,
+              SkipAllowance.none => l10n.profileEditorSkipsNone,
+              final n => '$n',
+            }),
+            selected: option == value,
+            onSelected: (selected) {
+              if (selected) onChanged(option);
+            },
+          ),
+      ],
+    );
+  }
+}
 
 class _Label extends StatelessWidget {
   const _Label(this.text);

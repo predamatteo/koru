@@ -29,4 +29,21 @@ class Profiles extends Table {
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   TextColumn get colorHex => text().withDefault(const Constant('#5C8262'))();
   IntColumn get presetId => integer().nullable()();
+
+  /// Quanti "Apri comunque" il profilo concede per SESSIONE di blocco
+  /// (= per finestra di attivazione; senza fasce orarie la sessione è il
+  /// giorno). Semantica dei valori, letta identica da Drift e dal nativo:
+  ///
+  ///   -1  illimitati — comportamento storico, ed è il default: un profilo
+  ///       che esisteva prima di questa colonna non cambia di una virgola.
+  ///    0  NESSUNO skip: il blocco è permanente finché il profilo è attivo.
+  ///       L'overlay non mostra il countdown, mostra il lucchetto — la
+  ///       stessa forma del cap giornaliero strict.
+  ///   >0  massimo di skip concessi nella sessione corrente. Esauriti,
+  ///       l'overlay diventa quello del caso 0 fino alla sessione dopo.
+  ///
+  /// Il conteggio degli skip consumati NON sta qui: vive lato nativo in
+  /// `SkipAllowanceStore` (file, cross-process). Questa colonna è solo la
+  /// regola, che il nativo legge — vedi `DbSchema.Profiles.SKIP_ALLOWANCE`.
+  IntColumn get skipAllowance => integer().withDefault(const Constant(-1))();
 }

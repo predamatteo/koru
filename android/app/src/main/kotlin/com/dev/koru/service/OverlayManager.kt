@@ -49,6 +49,14 @@ data class BypassPolicy(
     /// Koru a fare la sfida di sblocco, perché il puzzle si può disegnare solo
     /// in Dart.
     val requiresChallenge: Boolean = false,
+    /// Stato del budget di skip del PROFILO che sta bloccando (null quando il
+    /// profilo non ha tetto, o quando il blocco non è profile-scoped come il
+    /// cap giornaliero). Serve a due cose: mostrare quanti skip restano e
+    /// scalarne uno quando il bypass viene concesso — vedi
+    /// [SkipAllowancePolicy]. Quando è esaurito il builder ha già forzato
+    /// `allowBypassAfterCountdown = false` sulla config, quindi la UI non deve
+    /// ri-decidere nulla.
+    val skipAllowance: SkipAllowanceState? = null,
 )
 
 /// Le opzioni standard, allineate ai pattern minimalist_phone / Opal /
@@ -483,6 +491,13 @@ class OverlayManager(private val context: Context) : LifecycleOwner, SavedStateR
         // pagherebbe per tutti i bypass successivi entro il suo TTL.
         appContext?.let {
             UsageChallengePassStore.consume(it, _currentPackageName.value)
+            // Scala uno skip dal budget del profilo. Sta QUI, e non nei due
+            // `onBypassOpen` dei service, perché questo è l'unico punto in cui
+            // un bypass viene davvero concesso: duplicarlo di là avrebbe
+            // significato che il path dimenticato regala skip gratis.
+            _bypassPolicy.value.skipAllowance?.let { state ->
+                SkipAllowancePolicy.consume(it, state)
+            }
         }
         onBypassOpen?.invoke(_currentPackageName.value, durationMs, _blockedDomain.value)
     }

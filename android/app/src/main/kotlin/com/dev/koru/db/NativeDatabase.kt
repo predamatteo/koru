@@ -29,6 +29,9 @@ data class NativeProfile(
     val blockAdultContent: Boolean,
     val colorHex: String,
     val emoji: String,
+    /// Skip concessi per sessione di blocco: -1 illimitati (default storico),
+    /// 0 nessuno, >0 il massimo. Vedi [com.dev.koru.service.SkipAllowancePolicy].
+    val skipAllowance: Int = -1,
 )
 
 data class NativeAppRelation(
@@ -162,7 +165,8 @@ object NativeDatabase {
                 "${t.OPERATOR}, ${t.DAY_FLAGS}, ${t.BLOCK_NOTIFICATIONS}, ${t.BLOCK_LAUNCH}, " +
                 "${t.IS_ENABLED}, ${t.IS_LOCKED}, ${t.ON_UNTIL}, ${t.LOCKED_UNTIL}, " +
                 "${t.PAUSED_UNTIL}, ${t.BLOCKING_MODE}, ${t.BLOCK_UNSUPPORTED_BROWSERS}, " +
-                "${t.BLOCK_ADULT_CONTENT}, ${t.COLOR_HEX}, ${t.EMOJI} " +
+                "${t.BLOCK_ADULT_CONTENT}, ${t.COLOR_HEX}, ${t.EMOJI}, " +
+                "${t.SKIP_ALLOWANCE} " +
                 "FROM ${t.TABLE} WHERE ${t.IS_ENABLED} = 1 AND ${t.PAUSED_UNTIL} >= 0",
             null
         ).use { c ->
@@ -187,6 +191,11 @@ object NativeDatabase {
                         blockAdultContent = c.getInt(15) == 1,
                         colorHex = c.getString(16) ?: "#5C8262",
                         emoji = c.getString(17) ?: "NoIcon",
+                        // Colonna nata con la migrazione v6: un DB non ancora
+                        // migrato non arriva qui (la SELECT fallirebbe prima),
+                        // ma NULL ⇒ -1 = illimitati, la direzione permissiva
+                        // che coincide col comportamento pre-feature.
+                        skipAllowance = if (c.isNull(18)) -1 else c.getInt(18),
                     )
                 )
             }
