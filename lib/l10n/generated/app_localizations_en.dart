@@ -712,6 +712,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileEditorBlockedDomains => 'Blocked domains';
 
   @override
+  String get profileEditorSectionSkips => 'Skips allowed';
+
+  @override
+  String get profileEditorSkipsUnlimited => 'Unlimited';
+
+  @override
+  String get profileEditorSkipsNone => 'None';
+
+  @override
+  String get profileEditorSkipsHintUnlimited =>
+      'Every block from this profile can be opened anyway, as many times as you want.';
+
+  @override
+  String get profileEditorSkipsHintNone =>
+      'No «Open anyway» at all: while the profile is on, the block is final — like a daily limit that ran out.';
+
+  @override
+  String profileEditorSkipsHintCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count «Open anyway» per blocking session. Once used up, the block is final until the next session.',
+      one:
+          'One «Open anyway» per blocking session. Once used, the block is final until the next session.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profileEditorSkipsSessionNote =>
+      'A session is one activation window (20:00–23:00 gives a fresh budget every evening). With no time window, it resets daily.';
+
+  @override
+  String get profileEditorActionRaiseSkips => 'allow more skips';
+
+  @override
   String get profileEditorSectionOnlyOnWifi => 'Only on Wi-Fi';
 
   @override

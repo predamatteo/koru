@@ -1334,6 +1334,54 @@ abstract class AppLocalizations {
   /// **'Blocked domains'**
   String get profileEditorBlockedDomains;
 
+  /// No description provided for @profileEditorSectionSkips.
+  ///
+  /// In en, this message translates to:
+  /// **'Skips allowed'**
+  String get profileEditorSectionSkips;
+
+  /// No description provided for @profileEditorSkipsUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get profileEditorSkipsUnlimited;
+
+  /// No description provided for @profileEditorSkipsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get profileEditorSkipsNone;
+
+  /// No description provided for @profileEditorSkipsHintUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Every block from this profile can be opened anyway, as many times as you want.'**
+  String get profileEditorSkipsHintUnlimited;
+
+  /// No description provided for @profileEditorSkipsHintNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No «Open anyway» at all: while the profile is on, the block is final — like a daily limit that ran out.'**
+  String get profileEditorSkipsHintNone;
+
+  /// No description provided for @profileEditorSkipsHintCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{One «Open anyway» per blocking session. Once used, the block is final until the next session.} other{{count} «Open anyway» per blocking session. Once used up, the block is final until the next session.}}'**
+  String profileEditorSkipsHintCount(int count);
+
+  /// No description provided for @profileEditorSkipsSessionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A session is one activation window (20:00–23:00 gives a fresh budget every evening). With no time window, it resets daily.'**
+  String get profileEditorSkipsSessionNote;
+
+  /// No description provided for @profileEditorActionRaiseSkips.
+  ///
+  /// In en, this message translates to:
+  /// **'allow more skips'**
+  String get profileEditorActionRaiseSkips;
+
   /// No description provided for @profileEditorSectionOnlyOnWifi.
   ///
   /// In en, this message translates to:

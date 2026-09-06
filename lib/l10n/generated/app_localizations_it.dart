@@ -722,6 +722,43 @@ class AppLocalizationsIt extends AppLocalizations {
   String get profileEditorBlockedDomains => 'Domini bloccati';
 
   @override
+  String get profileEditorSectionSkips => 'Skip consentiti';
+
+  @override
+  String get profileEditorSkipsUnlimited => 'Illimitati';
+
+  @override
+  String get profileEditorSkipsNone => 'Nessuno';
+
+  @override
+  String get profileEditorSkipsHintUnlimited =>
+      'Ogni blocco di questo profilo si può aprire comunque, tutte le volte che vuoi.';
+
+  @override
+  String get profileEditorSkipsHintNone =>
+      'Nessun «Apri comunque»: finché il profilo è attivo il blocco è definitivo — come un limite giornaliero finito.';
+
+  @override
+  String profileEditorSkipsHintCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count «Apri comunque» per sessione di blocco. Esauriti, il blocco è definitivo fino alla sessione dopo.',
+      one:
+          'Un «Apri comunque» per sessione di blocco. Una volta usato, il blocco è definitivo fino alla sessione dopo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profileEditorSkipsSessionNote =>
+      'Una sessione è una finestra di attivazione (20:00–23:00 dà un budget nuovo ogni sera). Senza fascia oraria si azzera ogni giorno.';
+
+  @override
+  String get profileEditorActionRaiseSkips => 'concedere più skip';
+
+  @override
   String get profileEditorSectionOnlyOnWifi => 'Solo su Wi-Fi';
 
   @override

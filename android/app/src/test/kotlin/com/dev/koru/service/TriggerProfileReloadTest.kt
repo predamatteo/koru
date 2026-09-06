@@ -99,8 +99,8 @@ class TriggerProfileReloadTest {
     /// ci serve solo come target del flag needsReload.
     private fun newLockRunnable(): LockRunnable = LockRunnable(
         context = ctx,
-        onBlock = { _, _, _, _ -> },
-        onLimitBlock = { _, _, _, _ -> },
+        onBlock = { _, _, _, _, _ -> },
+        onLimitBlock = { _, _, _, _, _, _ -> },
         onUnblock = { },
     )
 

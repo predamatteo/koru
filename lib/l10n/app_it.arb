@@ -298,6 +298,17 @@
   "profileEditorSectionInAppContent": "Contenuti nelle app",
   "profileEditorSectionWebsites": "Siti web",
   "profileEditorBlockedDomains": "Domini bloccati",
+  "profileEditorSectionSkips": "Skip consentiti",
+  "profileEditorSkipsUnlimited": "Illimitati",
+  "profileEditorSkipsNone": "Nessuno",
+  "profileEditorSkipsHintUnlimited": "Ogni blocco di questo profilo si può aprire comunque, tutte le volte che vuoi.",
+  "profileEditorSkipsHintNone": "Nessun «Apri comunque»: finché il profilo è attivo il blocco è definitivo — come un limite giornaliero finito.",
+  "profileEditorSkipsHintCount": "{count, plural, one{Un «Apri comunque» per sessione di blocco. Una volta usato, il blocco è definitivo fino alla sessione dopo.} other{{count} «Apri comunque» per sessione di blocco. Esauriti, il blocco è definitivo fino alla sessione dopo.}}",
+  "@profileEditorSkipsHintCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "profileEditorSkipsSessionNote": "Una sessione è una finestra di attivazione (20:00–23:00 dà un budget nuovo ogni sera). Senza fascia oraria si azzera ogni giorno.",
+  "profileEditorActionRaiseSkips": "concedere più skip",
   "profileEditorSectionOnlyOnWifi": "Solo su Wi-Fi",
   "profileEditorWifiNoFilter": "Nessun filtro. Il profilo si attiva su qualsiasi rete.",
   "profileEditorWifiActiveOnlyOn": "Profilo attivo solo su:",

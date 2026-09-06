@@ -78,6 +78,11 @@ internal fun BlockedScreen(
     profileEmoji: String?,
     bypassPolicy: BypassPolicy,
     launching: Boolean,
+    /// L'ultimo tap su una durata è stato RIFIUTATO da
+    /// [SkipAllowanceStore.tryConsume]: budget del profilo finito. La
+    /// schermata passa al lucchetto — il gate vero è già scattato lato
+    /// service, qui si tratta solo di dirlo.
+    skipDenied: Boolean = false,
     countdownFloorSec: Int = UiSettingsStore.DEFAULT_OVERLAY_COUNTDOWN_SECONDS,
     onGoHome: (forceHome: Boolean) -> Unit,
     onBypass: (durationMs: Long) -> Unit,
@@ -184,6 +189,13 @@ internal fun BlockedScreen(
         if (reason == BlockReason.BYPASS_EXPIRED) {
             ExtensionPromptSection(
                 appLabel = appLabel,
+                // Estendere È uno skip: se il budget del profilo è finito qui
+                // non si offrono durate, si mostra il lucchetto e resta solo
+                // "Close". Senza questo ramo il tetto era aggirabile senza mai
+                // tornare a una schermata di blocco: bastava restare dentro
+                // l'app e rinnovare a ogni scadenza.
+                locked = skipDenied || !config.allowBypassAfterCountdown,
+                skipAllowance = bypassPolicy.skipAllowance,
                 durations = bypassPolicy.durations,
                 onDurationChosen = { durationMs -> onBypass(durationMs) },
                 // forceHome=true (vedi [BlockExitPolicy]): l'utente è DENTRO
@@ -195,7 +207,7 @@ internal fun BlockedScreen(
             return@Box
         }
 
-        if (showDurationPicker) {
+        if (showDurationPicker && !skipDenied) {
             DurationPickerSection(
                 appLabel = appLabel,
                 config = config,
@@ -295,7 +307,7 @@ internal fun BlockedScreen(
             // di countdown su strict, tappa "Open instagram", nulla succede).
             // Mostriamo invece un lock indicator non-actionable per dare
             // feedback visivo dello stato bloccato; l'unica CTA è "Don't open".
-            if (config.allowBypassAfterCountdown) {
+            if (config.allowBypassAfterCountdown && !skipDenied) {
                 // Il pause-toggle è un escape hatch: clicchi sul countdown → si
                 // ferma il timer → infinitamente. Per i blocchi "duri" (USAGE_LIMIT,
                 // BYPASS_EXPIRED) lo disabilitiamo, lasciandolo solo nei flow
@@ -345,8 +357,29 @@ internal fun BlockedScreen(
                         letterSpacing = 0.3.sp,
                     )
                 }
+
+                // Budget di skip del profilo. Mostrato PRIMA di spenderlo: è
+                // l'informazione che rende la scelta consapevole ("me ne resta
+                // uno solo") invece di una sorpresa al blocco successivo.
+                val skips = bypassPolicy.skipAllowance
+                if (skips != null && !skips.unlimited) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = if (skips.remaining == 1) {
+                            "1 skip left in this session"
+                        } else {
+                            "${skips.remaining} skips left in this session"
+                        },
+                        color = KoruTextPrimary.copy(alpha = 0.60f),
+                        fontSize = 12.sp,
+                        letterSpacing = 0.3.sp,
+                    )
+                }
             } else {
-                LockedIndicator(reason = reason)
+                LockedIndicator(
+                    reason = reason,
+                    skipAllowance = bypassPolicy.skipAllowance,
+                )
             }
         }
     }
@@ -470,6 +503,8 @@ private fun ExtensionPromptSection(
     durations: List<Pair<String, Long>>,
     onDurationChosen: (Long) -> Unit,
     onCloseApp: () -> Unit,
+    locked: Boolean = false,
+    skipAllowance: SkipAllowanceState? = null,
 ) {
     Column(
         modifier = Modifier
@@ -498,7 +533,11 @@ private fun ExtensionPromptSection(
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "How much longer with $appLabel?",
+            text = if (locked) {
+                "No more time for $appLabel in this session."
+            } else {
+                "How much longer with $appLabel?"
+            },
             color = KoruTextPrimary.copy(alpha = 0.70f),
             fontSize = 15.sp,
             letterSpacing = 0.1.sp,
@@ -507,12 +546,19 @@ private fun ExtensionPromptSection(
 
         Spacer(Modifier.height(40.dp))
 
-        durations.forEach { (label, durationMs) ->
-            DurationOptionButton(
-                label = "+$label",
-                onClick = { onDurationChosen(durationMs) },
+        if (locked) {
+            LockedIndicator(
+                reason = BlockReason.BYPASS_EXPIRED,
+                skipAllowance = skipAllowance,
             )
-            Spacer(Modifier.height(12.dp))
+        } else {
+            durations.forEach { (label, durationMs) ->
+                DurationOptionButton(
+                    label = "+$label",
+                    onClick = { onDurationChosen(durationMs) },
+                )
+                Spacer(Modifier.height(12.dp))
+            }
         }
 
         Spacer(Modifier.weight(1f))
@@ -542,9 +588,17 @@ private fun ExtensionPromptSection(
 /// `allowBypassAfterCountdown == false` (strict mode). Comunica lo stato
 /// bloccato senza promettere un'azione che il sistema non permette.
 @Composable
-private fun LockedIndicator(reason: BlockReason) {
-    val text = when (reason) {
-        BlockReason.USAGE_LIMIT -> "🔒  Locked until tomorrow"
+private fun LockedIndicator(
+    reason: BlockReason,
+    skipAllowance: SkipAllowanceState? = null,
+) {
+    // Il lucchetto deve dire PERCHÉ non c'è la via d'uscita, altrimenti un
+    // blocco senza skip e un blocco che li ha finiti sono indistinguibili — e
+    // il secondo sembra un guasto a chi sa di averne avuti.
+    val text = when {
+        reason == BlockReason.USAGE_LIMIT -> "🔒  Locked until tomorrow"
+        skipAllowance != null && skipAllowance.allowance > 0 -> "🔒  No skips left"
+        skipAllowance != null -> "🔒  No skips allowed"
         else -> "🔒  Locked"
     }
     Box(

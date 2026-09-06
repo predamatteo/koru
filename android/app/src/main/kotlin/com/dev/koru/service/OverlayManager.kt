@@ -49,6 +49,14 @@ data class BypassPolicy(
     /// Koru a fare la sfida di sblocco, perché il puzzle si può disegnare solo
     /// in Dart.
     val requiresChallenge: Boolean = false,
+    /// Stato del budget di skip del PROFILO che sta bloccando (null quando il
+    /// profilo non ha tetto, o quando il blocco non è profile-scoped come il
+    /// cap giornaliero). Serve a due cose: mostrare quanti skip restano e
+    /// scalarne uno quando il bypass viene concesso — vedi
+    /// [SkipAllowancePolicy]. Quando è esaurito il builder ha già forzato
+    /// `allowBypassAfterCountdown = false` sulla config, quindi la UI non deve
+    /// ri-decidere nulla.
+    val skipAllowance: SkipAllowanceState? = null,
 )
 
 /// Le opzioni standard, allineate ai pattern minimalist_phone / Opal /
@@ -301,6 +309,13 @@ class OverlayManager(private val context: Context) : LifecycleOwner, SavedStateR
     /// con essa ogni `remember` interno) NON viene ricreata.
     private val _launching = mutableStateOf(false)
 
+    /// True quando [SkipAllowanceStore.tryConsume] ha RIFIUTATO l'ultimo tap su
+    /// una durata: il budget del profilo era finito. La UI passa al lucchetto
+    /// (vedi [BlockedScreen]) invece di lasciare il tap senza effetto — un
+    /// pulsante che non fa niente si legge come un guasto, non come un limite.
+    /// Azzerato da [show] insieme a [_launching]: è stato di un singolo blocco.
+    private val _skipDenied = mutableStateOf(false)
+
     fun show(
         packageName: String,
         appLabel: String,
@@ -339,6 +354,7 @@ class OverlayManager(private val context: Context) : LifecycleOwner, SavedStateR
         // l'early-return: il riuso con stesso pkg non ricrea la ComposeView e
         // l'overlay resterebbe fermo su "Opening …" invece di bloccare.
         _launching.value = false
+        _skipDenied.value = false
 
         if (isShowing) return@synchronized
 
@@ -447,6 +463,7 @@ class OverlayManager(private val context: Context) : LifecycleOwner, SavedStateR
                         profileEmoji = _profileEmoji.value,
                         bypassPolicy = _bypassPolicy.value,
                         launching = _launching.value,
+                        skipDenied = _skipDenied.value,
                         onGoHome = { forceHome -> onReturnHome?.invoke(forceHome) },
                         onBypass = { durationMs -> handleBypassChosen(durationMs) },
                         onChallengeRequired = {
@@ -464,6 +481,36 @@ class OverlayManager(private val context: Context) : LifecycleOwner, SavedStateR
     /// (a parte il flag [_launching]) così è esercitabile da un test senza
     /// dover far girare una composizione Compose.
     internal fun handleBypassChosen(durationMs: Long) {
+        // GATE — prima di qualunque altra cosa. Il budget di skip del profilo
+        // si impone QUI, non nella UI: `tryConsume` legge, decide e incrementa
+        // sotto lock cross-process, quindi è anche il punto che rende
+        // impossibile a due path (a11y + backup polling) concedere due skip su
+        // un tetto di uno. Se rifiuta, non si concede NULLA: niente
+        // markBypassed, niente lancio dell'app, e la schermata passa al
+        // lucchetto.
+        //
+        // Il lucchetto al posto del countdown resta comunque (vedi
+        // [SkipAllowancePolicy.buildProfileBlockOverlay]): serve a non offrire
+        // ciò che non verrà concesso. Ma è UX — la prima versione aveva SOLO
+        // quella, e i rami dell'overlay che non la leggevano (il prompt di
+        // estensione "Time's up") rendevano il tetto aggirabile restando dentro
+        // l'app e lasciando scadere il bypass.
+        val skip = _bypassPolicy.value.skipAllowance
+        val ctx = appContext
+        if (skip != null && ctx != null) {
+            val granted = SkipAllowanceStore.tryConsume(
+                context = ctx,
+                profileId = skip.profileId,
+                session = skip.session,
+                allowance = skip.allowance,
+            )
+            if (!granted) {
+                Log.i(TAG, "Skip rifiutato: budget del profilo ${skip.profileId} esaurito")
+                BlackBox.log(TAG, "skip rifiutato (profilo ${skip.profileId}, tetto ${skip.allowance})")
+                _skipDenied.value = true
+                return
+            }
+        }
         // PRIMA di tutto entra nello stato "launching": la scrittura invalida
         // la composizione ma non disegna nulla dentro il click handler, quindi
         // il PRIMO frame dopo il tap è già la schermata neutra e non di nuovo
@@ -486,6 +533,9 @@ class OverlayManager(private val context: Context) : LifecycleOwner, SavedStateR
         }
         onBypassOpen?.invoke(_currentPackageName.value, durationMs, _blockedDomain.value)
     }
+
+    /// Esposto per i test: vedi [_skipDenied].
+    internal fun isSkipDenied(): Boolean = _skipDenied.value
 
     /// Esposto per i test: vedi [_launching].
     internal fun isLaunching(): Boolean = _launching.value

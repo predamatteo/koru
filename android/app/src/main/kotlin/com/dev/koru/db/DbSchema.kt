@@ -63,6 +63,11 @@ object DbSchema {
         const val BLOCK_ADULT_CONTENT = "block_adult_content"
         const val COLOR_HEX = "color_hex"
         const val EMOJI = "emoji"
+
+        /// Skip ("Apri comunque") concessi dal profilo per sessione di blocco:
+        /// -1 illimitati, 0 nessuno (blocco permanente), >0 il massimo.
+        /// Aggiunta dalla migrazione Drift v6 — vedi `app_database.dart`.
+        const val SKIP_ALLOWANCE = "skip_allowance"
     }
 
     object AppProfileRelations {

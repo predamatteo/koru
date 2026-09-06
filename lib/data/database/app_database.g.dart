@@ -297,6 +297,18 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _skipAllowanceMeta = const VerificationMeta(
+    'skipAllowance',
+  );
+  @override
+  late final GeneratedColumn<int> skipAllowance = GeneratedColumn<int>(
+    'skip_allowance',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(-1),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -322,6 +334,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     sortOrder,
     colorHex,
     presetId,
+    skipAllowance,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -503,6 +516,15 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         presetId.isAcceptableOrUnknown(data['preset_id']!, _presetIdMeta),
       );
     }
+    if (data.containsKey('skip_allowance')) {
+      context.handle(
+        _skipAllowanceMeta,
+        skipAllowance.isAcceptableOrUnknown(
+          data['skip_allowance']!,
+          _skipAllowanceMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -604,6 +626,10 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         DriftSqlType.int,
         data['${effectivePrefix}preset_id'],
       ),
+      skipAllowance: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}skip_allowance'],
+      )!,
     );
   }
 
@@ -637,6 +663,23 @@ class Profile extends DataClass implements Insertable<Profile> {
   final int sortOrder;
   final String colorHex;
   final int? presetId;
+
+  /// Quanti "Apri comunque" il profilo concede per SESSIONE di blocco
+  /// (= per finestra di attivazione; senza fasce orarie la sessione è il
+  /// giorno). Semantica dei valori, letta identica da Drift e dal nativo:
+  ///
+  ///   -1  illimitati — comportamento storico, ed è il default: un profilo
+  ///       che esisteva prima di questa colonna non cambia di una virgola.
+  ///    0  NESSUNO skip: il blocco è permanente finché il profilo è attivo.
+  ///       L'overlay non mostra il countdown, mostra il lucchetto — la
+  ///       stessa forma del cap giornaliero strict.
+  ///   >0  massimo di skip concessi nella sessione corrente. Esauriti,
+  ///       l'overlay diventa quello del caso 0 fino alla sessione dopo.
+  ///
+  /// Il conteggio degli skip consumati NON sta qui: vive lato nativo in
+  /// `SkipAllowanceStore` (file, cross-process). Questa colonna è solo la
+  /// regola, che il nativo legge — vedi `DbSchema.Profiles.SKIP_ALLOWANCE`.
+  final int skipAllowance;
   const Profile({
     required this.id,
     required this.title,
@@ -661,6 +704,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     required this.sortOrder,
     required this.colorHex,
     this.presetId,
+    required this.skipAllowance,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -692,6 +736,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     if (!nullToAbsent || presetId != null) {
       map['preset_id'] = Variable<int>(presetId);
     }
+    map['skip_allowance'] = Variable<int>(skipAllowance);
     return map;
   }
 
@@ -722,6 +767,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       presetId: presetId == null && nullToAbsent
           ? const Value.absent()
           : Value(presetId),
+      skipAllowance: Value(skipAllowance),
     );
   }
 
@@ -756,6 +802,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       colorHex: serializer.fromJson<String>(json['colorHex']),
       presetId: serializer.fromJson<int?>(json['presetId']),
+      skipAllowance: serializer.fromJson<int>(json['skipAllowance']),
     );
   }
   @override
@@ -787,6 +834,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       'sortOrder': serializer.toJson<int>(sortOrder),
       'colorHex': serializer.toJson<String>(colorHex),
       'presetId': serializer.toJson<int?>(presetId),
+      'skipAllowance': serializer.toJson<int>(skipAllowance),
     };
   }
 
@@ -814,6 +862,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     int? sortOrder,
     String? colorHex,
     Value<int?> presetId = const Value.absent(),
+    int? skipAllowance,
   }) => Profile(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -839,6 +888,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     sortOrder: sortOrder ?? this.sortOrder,
     colorHex: colorHex ?? this.colorHex,
     presetId: presetId.present ? presetId.value : this.presetId,
+    skipAllowance: skipAllowance ?? this.skipAllowance,
   );
   Profile copyWithCompanion(ProfilesCompanion data) {
     return Profile(
@@ -887,6 +937,9 @@ class Profile extends DataClass implements Insertable<Profile> {
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       colorHex: data.colorHex.present ? data.colorHex.value : this.colorHex,
       presetId: data.presetId.present ? data.presetId.value : this.presetId,
+      skipAllowance: data.skipAllowance.present
+          ? data.skipAllowance.value
+          : this.skipAllowance,
     );
   }
 
@@ -915,7 +968,8 @@ class Profile extends DataClass implements Insertable<Profile> {
           ..write('blockAdultContent: $blockAdultContent, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('colorHex: $colorHex, ')
-          ..write('presetId: $presetId')
+          ..write('presetId: $presetId, ')
+          ..write('skipAllowance: $skipAllowance')
           ..write(')'))
         .toString();
   }
@@ -945,6 +999,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     sortOrder,
     colorHex,
     presetId,
+    skipAllowance,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -972,7 +1027,8 @@ class Profile extends DataClass implements Insertable<Profile> {
           other.blockAdultContent == this.blockAdultContent &&
           other.sortOrder == this.sortOrder &&
           other.colorHex == this.colorHex &&
-          other.presetId == this.presetId);
+          other.presetId == this.presetId &&
+          other.skipAllowance == this.skipAllowance);
 }
 
 class ProfilesCompanion extends UpdateCompanion<Profile> {
@@ -999,6 +1055,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
   final Value<int> sortOrder;
   final Value<String> colorHex;
   final Value<int?> presetId;
+  final Value<int> skipAllowance;
   const ProfilesCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -1023,6 +1080,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     this.sortOrder = const Value.absent(),
     this.colorHex = const Value.absent(),
     this.presetId = const Value.absent(),
+    this.skipAllowance = const Value.absent(),
   });
   ProfilesCompanion.insert({
     this.id = const Value.absent(),
@@ -1048,6 +1106,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     this.sortOrder = const Value.absent(),
     this.colorHex = const Value.absent(),
     this.presetId = const Value.absent(),
+    this.skipAllowance = const Value.absent(),
   });
   static Insertable<Profile> custom({
     Expression<int>? id,
@@ -1073,6 +1132,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Expression<int>? sortOrder,
     Expression<String>? colorHex,
     Expression<int>? presetId,
+    Expression<int>? skipAllowance,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1100,6 +1160,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (colorHex != null) 'color_hex': colorHex,
       if (presetId != null) 'preset_id': presetId,
+      if (skipAllowance != null) 'skip_allowance': skipAllowance,
     });
   }
 
@@ -1127,6 +1188,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Value<int>? sortOrder,
     Value<String>? colorHex,
     Value<int?>? presetId,
+    Value<int>? skipAllowance,
   }) {
     return ProfilesCompanion(
       id: id ?? this.id,
@@ -1153,6 +1215,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       sortOrder: sortOrder ?? this.sortOrder,
       colorHex: colorHex ?? this.colorHex,
       presetId: presetId ?? this.presetId,
+      skipAllowance: skipAllowance ?? this.skipAllowance,
     );
   }
 
@@ -1230,6 +1293,9 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     if (presetId.present) {
       map['preset_id'] = Variable<int>(presetId.value);
     }
+    if (skipAllowance.present) {
+      map['skip_allowance'] = Variable<int>(skipAllowance.value);
+    }
     return map;
   }
 
@@ -1258,7 +1324,8 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
           ..write('blockAdultContent: $blockAdultContent, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('colorHex: $colorHex, ')
-          ..write('presetId: $presetId')
+          ..write('presetId: $presetId, ')
+          ..write('skipAllowance: $skipAllowance')
           ..write(')'))
         .toString();
   }
@@ -9103,6 +9170,7 @@ typedef $$ProfilesTableCreateCompanionBuilder =
       Value<int> sortOrder,
       Value<String> colorHex,
       Value<int?> presetId,
+      Value<int> skipAllowance,
     });
 typedef $$ProfilesTableUpdateCompanionBuilder =
     ProfilesCompanion Function({
@@ -9129,6 +9197,7 @@ typedef $$ProfilesTableUpdateCompanionBuilder =
       Value<int> sortOrder,
       Value<String> colorHex,
       Value<int?> presetId,
+      Value<int> skipAllowance,
     });
 
 final class $$ProfilesTableReferences
@@ -9374,6 +9443,11 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<int> get presetId => $composableBuilder(
     column: $table.presetId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get skipAllowance => $composableBuilder(
+    column: $table.skipAllowance,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9651,6 +9725,11 @@ class $$ProfilesTableOrderingComposer
     column: $table.presetId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get skipAllowance => $composableBuilder(
+    column: $table.skipAllowance,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProfilesTableAnnotationComposer
@@ -9752,6 +9831,11 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<int> get presetId =>
       $composableBuilder(column: $table.presetId, builder: (column) => column);
+
+  GeneratedColumn<int> get skipAllowance => $composableBuilder(
+    column: $table.skipAllowance,
+    builder: (column) => column,
+  );
 
   Expression<T> appProfileRelationsRefs<T extends Object>(
     Expression<T> Function($$AppProfileRelationsTableAnnotationComposer a) f,
@@ -9963,6 +10047,7 @@ class $$ProfilesTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
                 Value<int?> presetId = const Value.absent(),
+                Value<int> skipAllowance = const Value.absent(),
               }) => ProfilesCompanion(
                 id: id,
                 title: title,
@@ -9987,6 +10072,7 @@ class $$ProfilesTableTableManager
                 sortOrder: sortOrder,
                 colorHex: colorHex,
                 presetId: presetId,
+                skipAllowance: skipAllowance,
               ),
           createCompanionCallback:
               ({
@@ -10013,6 +10099,7 @@ class $$ProfilesTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
                 Value<int?> presetId = const Value.absent(),
+                Value<int> skipAllowance = const Value.absent(),
               }) => ProfilesCompanion.insert(
                 id: id,
                 title: title,
@@ -10037,6 +10124,7 @@ class $$ProfilesTableTableManager
                 sortOrder: sortOrder,
                 colorHex: colorHex,
                 presetId: presetId,
+                skipAllowance: skipAllowance,
               ),
           withReferenceMapper: (p0) => p0
               .map(

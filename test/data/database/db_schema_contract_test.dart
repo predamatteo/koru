@@ -50,6 +50,9 @@ const Map<String, List<String>> kNativeSchemaContract = {
     'block_adult_content',
     'color_hex',
     'emoji',
+    // v6: budget di skip del profilo, letto da getEnabledProfiles per decidere
+    // se l'overlay mostra il countdown o il lucchetto.
+    'skip_allowance',
   ],
   // app_profile_relations — getAppRelationsForProfile
   'app_profile_relations': [
