@@ -2,6 +2,7 @@ package com.dev.koru.db
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.util.Log
 import java.io.File
 
@@ -156,7 +157,34 @@ object NativeDatabase {
         db = null
     }
 
-    fun getEnabledProfiles(context: Context): List<NativeProfile> {
+    /**
+     * Profili abilitati. La colonna `skip_allowance` è nata con la migrazione
+     * Drift v6, e c'è una finestra reale in cui il DB su disco è ancora v5:
+     * dopo un aggiornamento dell'APK il [com.dev.koru.BootReceiver] avvia
+     * l'enforcement **senza** far partire Flutter, e la migrazione gira solo
+     * quando il processo Dart apre il database. Con una SELECT rigida quella
+     * finestra non degradava — spegneva tutto: la query lanciava, lo snapshot
+     * ricadeva su `ProfilesSnapshot.EMPTY` e nessuna app risultava bloccata
+     * finché l'utente non riapriva Koru. È il fallimento silenzioso descritto
+     * in CLAUDE.md, con l'aggravante di essere invisibile proprio a chi si
+     * fida del blocco.
+     *
+     * Quindi: si tenta la query completa e, se la colonna non c'è ancora, si
+     * ripiega su quella senza. `skipAllowance = -1` (skip illimitati) è la
+     * direzione giusta per il ripiego: l'enforcement resta vivo e il tetto
+     * torna appena Flutter migra il DB.
+     */
+    fun getEnabledProfiles(context: Context): List<NativeProfile> = try {
+        queryEnabledProfiles(context, withSkipAllowance = true)
+    } catch (e: SQLiteException) {
+        Log.w(TAG, "getEnabledProfiles: schema pre-v6? Riprovo senza skip_allowance (${e.message})")
+        queryEnabledProfiles(context, withSkipAllowance = false)
+    }
+
+    private fun queryEnabledProfiles(
+        context: Context,
+        withSkipAllowance: Boolean,
+    ): List<NativeProfile> {
         val database = open(context)
         val out = mutableListOf<NativeProfile>()
         val t = DbSchema.Profiles
@@ -165,9 +193,9 @@ object NativeDatabase {
                 "${t.OPERATOR}, ${t.DAY_FLAGS}, ${t.BLOCK_NOTIFICATIONS}, ${t.BLOCK_LAUNCH}, " +
                 "${t.IS_ENABLED}, ${t.IS_LOCKED}, ${t.ON_UNTIL}, ${t.LOCKED_UNTIL}, " +
                 "${t.PAUSED_UNTIL}, ${t.BLOCKING_MODE}, ${t.BLOCK_UNSUPPORTED_BROWSERS}, " +
-                "${t.BLOCK_ADULT_CONTENT}, ${t.COLOR_HEX}, ${t.EMOJI}, " +
-                "${t.SKIP_ALLOWANCE} " +
-                "FROM ${t.TABLE} WHERE ${t.IS_ENABLED} = 1 AND ${t.PAUSED_UNTIL} >= 0",
+                "${t.BLOCK_ADULT_CONTENT}, ${t.COLOR_HEX}, ${t.EMOJI}" +
+                (if (withSkipAllowance) ", ${t.SKIP_ALLOWANCE}" else "") +
+                " FROM ${t.TABLE} WHERE ${t.IS_ENABLED} = 1 AND ${t.PAUSED_UNTIL} >= 0",
             null
         ).use { c ->
             while (c.moveToNext()) {
@@ -191,11 +219,10 @@ object NativeDatabase {
                         blockAdultContent = c.getInt(15) == 1,
                         colorHex = c.getString(16) ?: "#5C8262",
                         emoji = c.getString(17) ?: "NoIcon",
-                        // Colonna nata con la migrazione v6: un DB non ancora
-                        // migrato non arriva qui (la SELECT fallirebbe prima),
-                        // ma NULL ⇒ -1 = illimitati, la direzione permissiva
-                        // che coincide col comportamento pre-feature.
-                        skipAllowance = if (c.isNull(18)) -1 else c.getInt(18),
+                        // Assente sullo schema pre-v6 (vedi il fallback sopra):
+                        // -1 = skip illimitati, cioè il comportamento che il
+                        // profilo aveva prima che la colonna esistesse.
+                        skipAllowance = if (!withSkipAllowance || c.isNull(18)) -1 else c.getInt(18),
                     )
                 )
             }

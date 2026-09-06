@@ -209,26 +209,26 @@ object BlockPolicyEvaluator {
         // durata scelta (l'adapter traccia il pkg per l'auto-revoke).
         if (q.bypassReasonFor(null) != null) return BlockDecision.Allow
 
-        // 4) APP match: per ogni profilo attivo ORA.
-        for (profile in q.profiles) {
-            if (!isActive(q, profile)) continue
-            val apps = q.profileApps[profile.id] ?: emptyList()
-            val enabledApps = apps.filter { it.isEnabled }.map { it.packageName }
-            val shouldBlock = when (profile.blockingMode) {
-                0 -> enabledApps.contains(q.packageName)
-                1 -> enabledApps.isNotEmpty() && !enabledApps.contains(q.packageName)
-                else -> false
-            }
-            if (shouldBlock) {
-                val relation = apps.firstOrNull { it.packageName == q.packageName }
-                return BlockDecision.Block(
-                    reason = BlockReason.APP_BLOCKED,
-                    profileId = profile.id,
-                    profileTitle = profile.title,
-                    profileEmoji = profile.emoji,
-                    relation = relation,
-                )
-            }
+        // 4) APP match. Fra i profili attivi che bloccano questo package vince
+        // il PIÙ SEVERO in termini di skip concessi (vedi [skipRank]), non il
+        // primo in ordine di creazione: è quel profilo che decide se e quante
+        // volte si può passare, quindi dev'essere anche quello che intesta il
+        // blocco e da cui si scala il budget.
+        //
+        // Senza questa regola bastava aggiungere l'app a un profilo più
+        // vecchio e più permissivo — operazione che NON passa dalla sfida di
+        // sblocco, perché aggiungere app a una blocklist rafforza — per
+        // sostituire un "blocco permanente" con un overlay a skip illimitati.
+        val blocking = blockingProfileFor(q)
+        if (blocking != null) {
+            val apps = q.profileApps[blocking.id] ?: emptyList()
+            return BlockDecision.Block(
+                reason = BlockReason.APP_BLOCKED,
+                profileId = blocking.id,
+                profileTitle = blocking.title,
+                profileEmoji = blocking.emoji,
+                relation = apps.firstOrNull { it.packageName == q.packageName },
+            )
         }
 
         // 5) SECTION match (in-app content). Solo se l'adapter ha rilevato una
@@ -282,6 +282,48 @@ object BlockPolicyEvaluator {
 
         return BlockDecision.Allow
     }
+
+    /**
+     * Il profilo attivo che blocca [BlockQuery.packageName] a livello di APP,
+     * scegliendo il più severo per skip concessi. `null` se nessuno lo blocca.
+     *
+     * Pubblica perché serve anche FUORI dalla decisione: l'overlay del cap
+     * giornaliero deve ereditare il budget di skip del profilo che blocca la
+     * stessa app (le due restrizioni condividono un solo slot di bypass, quindi
+     * un "Open anyway" concesso dal cap sospenderebbe anche il blocco di
+     * profilo). Ricavarlo qui invece che riscrivere il match blocklist/
+     * allowlist nell'adapter è la solita regola: la conoscenza di "chi blocca
+     * cosa" sta in un posto solo.
+     */
+    fun blockingProfileFor(q: BlockQuery): NativeProfile? = q.profiles
+        .filter { isActive(q, it) && blocksApp(q, it) }
+        .minByOrNull { skipRank(it.skipAllowance) }
+
+    /**
+     * Il profilo blocca [BlockQuery.packageName] a livello di APP? Estratto dal
+     * loop dello step 4 perché ora serve due volte (filtro + scelta del più
+     * severo) e perché la semantica blocklist/allowlist non va riscritta due
+     * volte.
+     */
+    private fun blocksApp(q: BlockQuery, profile: NativeProfile): Boolean {
+        val enabledApps = (q.profileApps[profile.id] ?: emptyList())
+            .filter { it.isEnabled }
+            .map { it.packageName }
+        return when (profile.blockingMode) {
+            0 -> enabledApps.contains(q.packageName)
+            1 -> enabledApps.isNotEmpty() && !enabledApps.contains(q.packageName)
+            else -> false
+        }
+    }
+
+    /**
+     * Ordine di SEVERITÀ di `skip_allowance`: 0 (nessuno skip) è il più severo,
+     * `-1` (illimitati) il più permissivo. Mirror di `SkipAllowance._rank` lato
+     * Dart — il -1 va normalizzato, altrimenti un confronto numerico leggerebbe
+     * "illimitati" come il valore più restrittivo di tutti.
+     */
+    private fun skipRank(skipAllowance: Int): Int =
+        if (skipAllowance < 0) Int.MAX_VALUE else skipAllowance
 
     /** Overload interno: applica [isProfileActiveNow] usando l'env di [q]. */
     private fun isActive(q: BlockQuery, profile: NativeProfile): Boolean =

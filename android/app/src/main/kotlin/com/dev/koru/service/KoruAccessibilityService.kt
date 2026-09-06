@@ -1438,6 +1438,11 @@ class KoruAccessibilityService : AccessibilityService() {
         // niente pausa. Per limit strict comunque non arriviamo qui (no
         // bypass possibile a monte).
         val limitEntry = AppUsageLimitsStore.entryFor(applicationContext, pkg)
+        // Il budget del profilo vale su ENTRAMBI i rami. Sul ramo del cap
+        // serve perché altrimenti bastava esistere un limite giornaliero
+        // qualunque (impostarne uno non passa da nessuna sfida) per far
+        // prendere all'estensione la strada che non conosce il tetto.
+        val skipState = profileSkipStateFor(pkg, snapshot)
         val (config, policy) = if (limitEntry != null && !limitEntry.strict) {
             // buildUsageLimitOverlay riceve `baseConfig` cosi' l'OverlayConfig
             // ritornato eredita la palette / countdown / shake personalizzati
@@ -1446,16 +1451,12 @@ class KoruAccessibilityService : AccessibilityService() {
             val (cfg, p) = OverlayPolicies.buildUsageLimitOverlay(
                 applicationContext, pkg, baseConfig = baseConfig, isStrict = false,
             )
-            cfg to p
+            SkipAllowancePolicy.mergeSkipAllowance(p, cfg, skipState)
         } else {
             // L'estensione È uno skip: se non scalasse il budget del profilo
             // basterebbe lasciar scadere il bypass e rinnovarlo all'infinito,
             // e il tetto varrebbe solo per chi non sa aspettare.
-            // `matchingProfile` è lo stesso da cui questo prompt prende titolo
-            // ed emoji — per un'estensione su dominio è il profilo che blocca
-            // il BROWSER, non il sito: paga chi ha in carico il package, che è
-            // l'unica attribuzione ricostruibile qui.
-            profileBlockOverlay(matchingProfile?.id, relation, snapshot)
+            SkipAllowancePolicy.mergeSkipAllowance(BypassPolicy(), baseConfig, skipState)
         }
         mainHandler.post {
             overlayManager?.show(
@@ -1631,11 +1632,24 @@ class KoruAccessibilityService : AccessibilityService() {
                         .flatten()
                         .firstOrNull { it.packageName == packageName }
                     val limitBaseConfig = OverlayConfig.fromJsonString(limitRelation?.overlayConfigJson)
-                    val (overlayConfig, policy) = OverlayPolicies.buildUsageLimitOverlay(
+                    // Il cap eredita il budget di skip del profilo che blocca
+                    // la stessa app: le due restrizioni condividono UN SOLO
+                    // slot di bypass, quindi un "Open anyway" concesso qui
+                    // sospenderebbe anche il blocco di profilo (l'evaluator,
+                    // allo step 3, accetta qualunque bypass attivo). Senza il
+                    // merge bastava mettere un limite giornaliero — operazione
+                    // libera, non gateata da nulla — per aprirsi una porta di
+                    // servizio sul "blocco permanente" di un profilo.
+                    val (limitConfig, limitPolicy) = OverlayPolicies.buildUsageLimitOverlay(
                         applicationContext,
                         packageName,
                         baseConfig = limitBaseConfig,
                         isStrict = decision.isStrictLimit,
+                    )
+                    val (overlayConfig, policy) = SkipAllowancePolicy.mergeSkipAllowance(
+                        policy = limitPolicy,
+                        config = limitConfig,
+                        state = profileSkipStateFor(packageName, snapshot),
                     )
                     // Reveal INLINE prima di performGoHomeForBlock: l'overlay e'
                     // attaccato prima che parta HOME/BACK e ne maschera la transizione.
@@ -1829,6 +1843,33 @@ class KoruAccessibilityService : AccessibilityService() {
      * skippabile a un blocco che si indurisce per una race di ricarica dello
      * snapshot.
      */
+    /**
+     * Il budget di skip del profilo che sta bloccando [packageName] ORA, o
+     * `null` se nessun profilo lo blocca / il profilo non ha tetto.
+     *
+     * Chi blocca lo decide [BlockPolicyEvaluator.blockingProfileFor], non una
+     * ricerca a mano nello snapshot: la ricerca "primo profilo che ha questo
+     * pkg fra le sue relation" — che è quello che faceva il prompt di
+     * estensione — sbaglia in due modi opposti. Su un profilo in ALLOWLIST il
+     * package bloccato non ha alcuna relation (è bloccato *perché* non è in
+     * lista), quindi non trovava nulla e l'estensione era gratis; con più
+     * profili trovava il primo per ordine di creazione, che può non essere
+     * quello che sta bloccando.
+     */
+    private fun profileSkipStateFor(
+        packageName: String,
+        snapshot: ProfilesSnapshot,
+    ): SkipAllowanceState? {
+        val profile = BlockPolicyEvaluator.blockingProfileFor(
+            buildBlockQuery(packageName = packageName, snapshot = snapshot),
+        ) ?: return null
+        return SkipAllowancePolicy.stateFor(
+            context = applicationContext,
+            profile = profile,
+            intervals = snapshot.profileIntervals[profile.id] ?: emptyList(),
+        )
+    }
+
     private fun profileBlockOverlay(
         profileId: Int?,
         relation: NativeAppRelation?,
@@ -1965,11 +2006,17 @@ class KoruAccessibilityService : AccessibilityService() {
                     .flatten()
                     .firstOrNull { it.packageName == packageName }
                 val limitBaseConfig = OverlayConfig.fromJsonString(limitRelation?.overlayConfigJson)
-                val (overlayConfig, policy) = OverlayPolicies.buildUsageLimitOverlay(
+                // Stesso merge del ramo event-driven: vedi lì il perché.
+                val (limitConfig, limitPolicy) = OverlayPolicies.buildUsageLimitOverlay(
                     applicationContext,
                     packageName,
                     baseConfig = limitBaseConfig,
                     isStrict = block.isStrictLimit,
+                )
+                val (overlayConfig, policy) = SkipAllowancePolicy.mergeSkipAllowance(
+                    policy = limitPolicy,
+                    config = limitConfig,
+                    state = profileSkipStateFor(packageName, snapshot),
                 )
                 mainHandler.post {
                     overlayManager?.show(
