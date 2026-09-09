@@ -119,7 +119,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -182,6 +182,26 @@ class AppDatabase extends _$AppDatabase {
             // L'indice cade insieme alla tabella.
             await customStatement('DROP TABLE IF EXISTS focus_usage_events');
             await customStatement('DROP TABLE IF EXISTS pomodoro_sessions');
+          }
+          // `to >= 6` oltre a `from < 6`: in produzione `to` è sempre
+          // [schemaVersion] e la condizione non cambia nulla, ma rende lo step
+          // eseguibile in isolamento. Senza, un test che verifica una
+          // migrazione PRECEDENTE (`onUpgrade(m, 4, 5)`) trascinerebbe anche
+          // questa `addColumn` su un DB creato con lo schema corrente — dove la
+          // colonna esiste già — e fallirebbe per un motivo che non c'entra
+          // nulla con ciò che sta verificando.
+          if (from < 6 && to >= 6) {
+            // v6: `profiles.skip_allowance` — quanti "Apri comunque" il
+            // profilo concede per sessione di blocco. Additiva e NON
+            // distruttiva: il default -1 (illimitati) è esattamente il
+            // comportamento che i profili esistenti avevano prima, quindi
+            // un aggiornamento non stringe i blocchi di nessuno a sorpresa.
+            //
+            // La colonna la legge anche il nativo (DbSchema.Profiles.
+            // SKIP_ALLOWANCE): se questa migrazione non parte, la SELECT di
+            // getEnabledProfiles fallisce e l'enforcement si spegne in
+            // silenzio. Vedi `db_schema_contract_test.dart`.
+            await m.addColumn(profiles, profiles.skipAllowance);
           }
         },
       );

@@ -26,7 +26,11 @@ class BlockPolicyEvaluatorDecisionTest {
     private val PKG = "com.app"
     private val MON = 1
 
-    private fun profile(id: Int = 1, blockingMode: Int = 0) = NativeProfile(
+    private fun profile(
+        id: Int = 1,
+        blockingMode: Int = 0,
+        skipAllowance: Int = -1,
+    ) = NativeProfile(
         id = id,
         title = "Profilo $id",
         typeCombinations = 0,
@@ -45,6 +49,7 @@ class BlockPolicyEvaluatorDecisionTest {
         blockAdultContent = false,
         colorHex = "#5C8262",
         emoji = "E$id",
+        skipAllowance = skipAllowance,
     )
 
     private fun relation(
@@ -387,4 +392,87 @@ class BlockPolicyEvaluatorDecisionTest {
     fun nothingMatches_allows() {
         assertThat(BlockPolicyEvaluator.evaluate(query())).isEqualTo(BlockDecision.Allow)
     }
+    // ─── chi blocca, quando più profili matchano ────────────────────────────
+
+    @Test
+    fun `fra piu profili attivi blocca il piu severo in skip concessi`() {
+        // Il profilo 1 è più vecchio e permissivo, il 2 è il "blocco
+        // permanente". Aggiungere l'app al primo — operazione libera, perché
+        // aggiungere app a una blocklist RAFFORZA — non deve poter sostituire
+        // l'overlay del secondo con uno a skip illimitati.
+        val permissive = profile(id = 1, skipAllowance = -1)
+        val strict = profile(id = 2, skipAllowance = 0)
+        val decision = BlockPolicyEvaluator.evaluate(
+            query(
+                profiles = listOf(permissive, strict),
+                profileApps = mapOf(
+                    1 to listOf(NativeAppRelation(PKG, 1, true, null, null)),
+                    2 to listOf(NativeAppRelation(PKG, 2, true, null, null)),
+                ),
+            ),
+        )
+        assertThat(decision).isInstanceOf(BlockDecision.Block::class.java)
+        assertThat((decision as BlockDecision.Block).profileId).isEqualTo(2)
+    }
+
+    @Test
+    fun `a parita di skip concessi vince il primo, come prima`() {
+        val first = profile(id = 1)
+        val second = profile(id = 2)
+        val decision = BlockPolicyEvaluator.evaluate(
+            query(
+                profiles = listOf(first, second),
+                profileApps = mapOf(
+                    1 to listOf(NativeAppRelation(PKG, 1, true, null, null)),
+                    2 to listOf(NativeAppRelation(PKG, 2, true, null, null)),
+                ),
+            ),
+        )
+        assertThat((decision as BlockDecision.Block).profileId).isEqualTo(1)
+    }
+
+    @Test
+    fun `illimitati e' il piu permissivo, non il piu severo`() {
+        // -1 va normalizzato: un confronto numerico ingenuo lo leggerebbe come
+        // il valore più basso, quindi il più restrittivo, e il profilo senza
+        // tetto vincerebbe sempre su quello con tetto.
+        val unlimited = profile(id = 1, skipAllowance = -1)
+        val capped = profile(id = 2, skipAllowance = 3)
+        val decision = BlockPolicyEvaluator.evaluate(
+            query(
+                profiles = listOf(unlimited, capped),
+                profileApps = mapOf(
+                    1 to listOf(NativeAppRelation(PKG, 1, true, null, null)),
+                    2 to listOf(NativeAppRelation(PKG, 2, true, null, null)),
+                ),
+            ),
+        )
+        assertThat((decision as BlockDecision.Block).profileId).isEqualTo(2)
+    }
+
+    @Test
+    fun `blockingProfileFor e' null quando nessun profilo blocca il package`() {
+        assertThat(
+            BlockPolicyEvaluator.blockingProfileFor(
+                query(profiles = listOf(profile()), profileApps = emptyMap()),
+            ),
+        ).isNull()
+    }
+
+    @Test
+    fun `blockingProfileFor vede anche i profili in allowlist`() {
+        // In allowlist il package bloccato NON ha alcuna relation: è bloccato
+        // perché non è in lista. Chi cercava "il profilo che ha questo pkg fra
+        // le sue relation" non lo trovava, e l'estensione del bypass restava
+        // senza tetto.
+        val allowlist = profile(id = 5, blockingMode = 1, skipAllowance = 1)
+        val found = BlockPolicyEvaluator.blockingProfileFor(
+            query(
+                profiles = listOf(allowlist),
+                profileApps = mapOf(5 to listOf(NativeAppRelation("com.altra", 5, true, null, null))),
+            ),
+        )
+        assertThat(found?.id).isEqualTo(5)
+    }
+
 }

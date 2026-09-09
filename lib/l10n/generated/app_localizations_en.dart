@@ -150,6 +150,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unlockChallengeTitle => 'Unlock challenge';
 
   @override
+  String get overlayTimerTitle => 'Overlay timer';
+
+  @override
+  String overlayTimerHeadline(int seconds) {
+    return 'The countdown lasts $seconds seconds';
+  }
+
+  @override
+  String get overlayTimerExplainer =>
+      'When a blocked app is stopped, the block screen counts down before \"Open anyway\" can be tapped. That wait is the whole point: it gives you time to notice you didn\'t really mean to open it.';
+
+  @override
+  String get overlayTimerHowLong => 'How long';
+
+  @override
+  String overlayTimerSeconds(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String overlayTimerFloorNote(int seconds) {
+    return 'This is a minimum: $seconds seconds is the shortest the countdown can be. When you keep pushing past a daily limit the block screen makes it longer on its own, and this setting never shortens it.';
+  }
+
+  @override
+  String get overlayTimerActionShorten => 'shorten the block screen countdown';
+
+  @override
   String get strictModeTitle => 'Strict mode';
 
   @override
@@ -682,6 +710,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileEditorBlockedDomains => 'Blocked domains';
+
+  @override
+  String get profileEditorSectionSkips => 'Skips allowed';
+
+  @override
+  String get profileEditorSkipsUnlimited => 'Unlimited';
+
+  @override
+  String get profileEditorSkipsNone => 'None';
+
+  @override
+  String get profileEditorSkipsHintUnlimited =>
+      'Every block from this profile can be opened anyway, as many times as you want.';
+
+  @override
+  String get profileEditorSkipsHintNone =>
+      'No «Open anyway» at all: while the profile is on, the block is final — like a daily limit that ran out.';
+
+  @override
+  String profileEditorSkipsHintCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count «Open anyway» per blocking session. Once used up, the block is final until the next session.',
+      one:
+          'One «Open anyway» per blocking session. Once used, the block is final until the next session.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profileEditorSkipsSessionNote =>
+      'A session is one activation window (20:00–23:00 gives a fresh budget every evening). With no time window, it resets daily.';
+
+  @override
+  String get profileEditorActionRaiseSkips => 'allow more skips';
 
   @override
   String get profileEditorSectionOnlyOnWifi => 'Only on Wi-Fi';

@@ -282,9 +282,18 @@ class LockForegroundService : Service() {
 
         lockRunnable = LockRunnable(
             context = applicationContext,
-            onBlock = { packageName, appLabel, profile, relation ->
+            onBlock = { packageName, appLabel, profile, relation, intervals ->
                 Log.d(TAG, "[BACKUP] Blocking $packageName (${profile.title})")
-                val config = OverlayConfig.fromJsonString(relation?.overlayConfigJson)
+                // Stessa policy del path primario: budget di skip del profilo
+                // (tetto esaurito ⇒ lucchetto invece del countdown). Se questo
+                // ramo divergesse, morire l'AccessibilityService diventerebbe
+                // un modo per riavere gli "Apri comunque".
+                val (config, skipPolicy) = SkipAllowancePolicy.buildProfileBlockOverlay(
+                    context = applicationContext,
+                    profile = profile,
+                    intervals = intervals,
+                    baseConfig = OverlayConfig.fromJsonString(relation?.overlayConfigJson),
+                )
                 // O9: addView/setContent richiedono main thread. Senza
                 // mainHandler.post abbiamo visto rare CalledFromWrongThread
                 // su alcuni Samsung quando il polling thread è particolarmente
@@ -297,6 +306,7 @@ class LockForegroundService : Service() {
                         reason = BlockReason.APP_BLOCKED,
                         config = config,
                         profileEmoji = profile.emoji,
+                        bypassPolicy = skipPolicy,
                     )
                     silenceMediaFor(packageName, BlockReason.APP_BLOCKED)
                 }
@@ -308,7 +318,7 @@ class LockForegroundService : Service() {
                 performGoHome()
                 sendBlockingEvent(true, packageName, profile)
             },
-            onLimitBlock = { packageName, appLabel, limitMinutes, todayMs ->
+            onLimitBlock = { packageName, appLabel, limitMinutes, todayMs, profile, intervals ->
                 Log.d(TAG, "[BACKUP] Daily limit block $packageName (${todayMs / 60_000}/${limitMinutes}min)")
                 // Stessa policy del path primario (KoruAccessibilityService):
                 // strict ⇒ no "Open anyway"; non-strict ⇒ progressive friction
@@ -323,10 +333,21 @@ class LockForegroundService : Service() {
                 // KoruAccessibilityService passa il config custom della
                 // app/profilo, qui non abbiamo accesso al relation (è
                 // un block USAGE_LIMIT, non profile-scoped), quindi default.
-                val (cfg, policy) = OverlayPolicies.buildUsageLimitOverlay(
+                val (limitCfg, limitPolicy) = OverlayPolicies.buildUsageLimitOverlay(
                     context = applicationContext,
                     pkg = packageName,
                     isStrict = isStrict,
+                )
+                // Come nel path primario: se un profilo blocca la stessa app,
+                // il cap eredita il suo budget di skip. Un solo slot di bypass
+                // per package, quindi l'"Open anyway" del cap sospenderebbe
+                // anche il blocco di profilo.
+                val (cfg, policy) = SkipAllowancePolicy.mergeSkipAllowance(
+                    policy = limitPolicy,
+                    config = limitCfg,
+                    state = profile?.let {
+                        SkipAllowancePolicy.stateFor(applicationContext, it, intervals)
+                    },
                 )
                 mainHandler.post {
                     overlayManager?.show(

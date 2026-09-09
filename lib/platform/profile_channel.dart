@@ -30,6 +30,15 @@ class ProfileChannel {
   Future<void> setActiveFontId(int fontId) =>
       _channel.invokeMethod<void>('setActiveFontId', {'fontId': fontId});
 
+  /// Propaga al native la durata minima del countdown dell'overlay di blocco.
+  /// Stessa strada del font (store cross-process letto dall'enforcement); il
+  /// native la usa come **pavimento**, non come valore assoluto — vedi
+  /// `BlockedScreen.effectiveCountdownSec`.
+  Future<void> setOverlayCountdownSeconds(int seconds) =>
+      _channel.invokeMethod<void>('setOverlayCountdownSeconds', {
+        'seconds': seconds,
+      });
+
   /// Propaga al native la lingua scelta in-app, come per-app locale di Android
   /// (API 33+). Allinea alla UI Flutter tutto ciò che risolve stringhe da
   /// `res/values*`: overlay di blocco, notifica del foreground service, widget

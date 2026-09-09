@@ -33,6 +33,7 @@ Profile buildProfile({
   int sortOrder = 0,
   String colorHex = '#5C8262',
   int? presetId,
+  int skipAllowance = SkipAllowance.unlimited,
 }) {
   return Profile(
     id: id,
@@ -58,6 +59,7 @@ Profile buildProfile({
     sortOrder: sortOrder,
     colorHex: colorHex,
     presetId: presetId,
+    skipAllowance: skipAllowance,
   );
 }
 

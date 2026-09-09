@@ -1438,6 +1438,11 @@ class KoruAccessibilityService : AccessibilityService() {
         // niente pausa. Per limit strict comunque non arriviamo qui (no
         // bypass possibile a monte).
         val limitEntry = AppUsageLimitsStore.entryFor(applicationContext, pkg)
+        // Il budget del profilo vale su ENTRAMBI i rami. Sul ramo del cap
+        // serve perché altrimenti bastava esistere un limite giornaliero
+        // qualunque (impostarne uno non passa da nessuna sfida) per far
+        // prendere all'estensione la strada che non conosce il tetto.
+        val skipState = profileSkipStateFor(pkg, snapshot)
         val (config, policy) = if (limitEntry != null && !limitEntry.strict) {
             // buildUsageLimitOverlay riceve `baseConfig` cosi' l'OverlayConfig
             // ritornato eredita la palette / countdown / shake personalizzati
@@ -1446,9 +1451,12 @@ class KoruAccessibilityService : AccessibilityService() {
             val (cfg, p) = OverlayPolicies.buildUsageLimitOverlay(
                 applicationContext, pkg, baseConfig = baseConfig, isStrict = false,
             )
-            cfg to p
+            SkipAllowancePolicy.mergeSkipAllowance(p, cfg, skipState)
         } else {
-            baseConfig to BypassPolicy()
+            // L'estensione È uno skip: se non scalasse il budget del profilo
+            // basterebbe lasciar scadere il bypass e rinnovarlo all'infinito,
+            // e il tetto varrebbe solo per chi non sa aspettare.
+            SkipAllowancePolicy.mergeSkipAllowance(BypassPolicy(), baseConfig, skipState)
         }
         mainHandler.post {
             overlayManager?.show(
@@ -1624,11 +1632,24 @@ class KoruAccessibilityService : AccessibilityService() {
                         .flatten()
                         .firstOrNull { it.packageName == packageName }
                     val limitBaseConfig = OverlayConfig.fromJsonString(limitRelation?.overlayConfigJson)
-                    val (overlayConfig, policy) = OverlayPolicies.buildUsageLimitOverlay(
+                    // Il cap eredita il budget di skip del profilo che blocca
+                    // la stessa app: le due restrizioni condividono UN SOLO
+                    // slot di bypass, quindi un "Open anyway" concesso qui
+                    // sospenderebbe anche il blocco di profilo (l'evaluator,
+                    // allo step 3, accetta qualunque bypass attivo). Senza il
+                    // merge bastava mettere un limite giornaliero — operazione
+                    // libera, non gateata da nulla — per aprirsi una porta di
+                    // servizio sul "blocco permanente" di un profilo.
+                    val (limitConfig, limitPolicy) = OverlayPolicies.buildUsageLimitOverlay(
                         applicationContext,
                         packageName,
                         baseConfig = limitBaseConfig,
                         isStrict = decision.isStrictLimit,
+                    )
+                    val (overlayConfig, policy) = SkipAllowancePolicy.mergeSkipAllowance(
+                        policy = limitPolicy,
+                        config = limitConfig,
+                        state = profileSkipStateFor(packageName, snapshot),
                     )
                     // Reveal INLINE prima di performGoHomeForBlock: l'overlay e'
                     // attaccato prima che parta HOME/BACK e ne maschera la transizione.
@@ -1687,7 +1708,9 @@ class KoruAccessibilityService : AccessibilityService() {
                     if (overlayOverAppPackage == packageName) return true
 
                     val appLabel = getAppLabel(packageName)
-                    val config = OverlayConfig.fromJsonString(decision.relation?.overlayConfigJson)
+                    val (config, skipPolicy) = profileBlockOverlay(
+                        decision.profileId, decision.relation, snapshot,
+                    )
                     // Reveal INLINE prima della scelta kick/over-app + go-home:
                     // l'overlay maschera subito, poi decidiamo se espellere o
                     // restare sopra l'app.
@@ -1698,6 +1721,7 @@ class KoruAccessibilityService : AccessibilityService() {
                         reason = BlockReason.APP_BLOCKED,
                         config = config,
                         profileEmoji = decision.profileEmoji,
+                        bypassPolicy = skipPolicy,
                     )
                     // Silenzia SUBITO, prima ancora di decidere kick vs over-app:
                     // in entrambi i casi l'app sta suonando ORA. Nel kick-out
@@ -1807,6 +1831,59 @@ class KoruAccessibilityService : AccessibilityService() {
                 return false
             }
         }
+    }
+
+    /**
+     * (config, policy) di un overlay di blocco PROFILE-SCOPED (app, sezione,
+     * sito, prompt di estensione). Unifica due cose che prima erano decise in
+     * cinque punti diversi: la config dell'overlay ereditata dalla relation e
+     * il budget di skip del profilo ([SkipAllowancePolicy]).
+     *
+     * Profilo non trovato nello snapshot ⇒ nessun tetto: preferiamo un blocco
+     * skippabile a un blocco che si indurisce per una race di ricarica dello
+     * snapshot.
+     */
+    /**
+     * Il budget di skip del profilo che sta bloccando [packageName] ORA, o
+     * `null` se nessun profilo lo blocca / il profilo non ha tetto.
+     *
+     * Chi blocca lo decide [BlockPolicyEvaluator.blockingProfileFor], non una
+     * ricerca a mano nello snapshot: la ricerca "primo profilo che ha questo
+     * pkg fra le sue relation" — che è quello che faceva il prompt di
+     * estensione — sbaglia in due modi opposti. Su un profilo in ALLOWLIST il
+     * package bloccato non ha alcuna relation (è bloccato *perché* non è in
+     * lista), quindi non trovava nulla e l'estensione era gratis; con più
+     * profili trovava il primo per ordine di creazione, che può non essere
+     * quello che sta bloccando.
+     */
+    private fun profileSkipStateFor(
+        packageName: String,
+        snapshot: ProfilesSnapshot,
+    ): SkipAllowanceState? {
+        val profile = BlockPolicyEvaluator.blockingProfileFor(
+            buildBlockQuery(packageName = packageName, snapshot = snapshot),
+        ) ?: return null
+        return SkipAllowancePolicy.stateFor(
+            context = applicationContext,
+            profile = profile,
+            intervals = snapshot.profileIntervals[profile.id] ?: emptyList(),
+        )
+    }
+
+    private fun profileBlockOverlay(
+        profileId: Int?,
+        relation: NativeAppRelation?,
+        snapshot: ProfilesSnapshot,
+    ): Pair<OverlayConfig, BypassPolicy> {
+        val baseConfig = OverlayConfig.fromJsonString(relation?.overlayConfigJson)
+        val profile = snapshot.profiles.firstOrNull { it.id == profileId }
+            ?: return baseConfig to BypassPolicy()
+        return SkipAllowancePolicy.buildProfileBlockOverlay(
+            context = applicationContext,
+            profile = profile,
+            intervals = snapshot.profileIntervals[profile.id] ?: emptyList(),
+            baseConfig = baseConfig,
+        )
     }
 
     /// Costruisce una [BlockQuery] per il path accessibility con l'ambiente
@@ -1929,11 +2006,17 @@ class KoruAccessibilityService : AccessibilityService() {
                     .flatten()
                     .firstOrNull { it.packageName == packageName }
                 val limitBaseConfig = OverlayConfig.fromJsonString(limitRelation?.overlayConfigJson)
-                val (overlayConfig, policy) = OverlayPolicies.buildUsageLimitOverlay(
+                // Stesso merge del ramo event-driven: vedi lì il perché.
+                val (limitConfig, limitPolicy) = OverlayPolicies.buildUsageLimitOverlay(
                     applicationContext,
                     packageName,
                     baseConfig = limitBaseConfig,
                     isStrict = block.isStrictLimit,
+                )
+                val (overlayConfig, policy) = SkipAllowancePolicy.mergeSkipAllowance(
+                    policy = limitPolicy,
+                    config = limitConfig,
+                    state = profileSkipStateFor(packageName, snapshot),
                 )
                 mainHandler.post {
                     overlayManager?.show(
@@ -1961,7 +2044,9 @@ class KoruAccessibilityService : AccessibilityService() {
 
             else -> { // APP_BLOCKED (WEBSITE/SECTION non raggiungibili da query per-app)
                 val profile = snapshot.profiles.firstOrNull { it.id == block.profileId }
-                val config = OverlayConfig.fromJsonString(block.relation?.overlayConfigJson)
+                val (config, skipPolicy) = profileBlockOverlay(
+                    block.profileId, block.relation, snapshot,
+                )
                 mainHandler.post {
                     overlayManager?.show(
                         packageName = packageName,
@@ -1970,6 +2055,7 @@ class KoruAccessibilityService : AccessibilityService() {
                         reason = BlockReason.APP_BLOCKED,
                         config = config,
                         profileEmoji = block.profileEmoji,
+                        bypassPolicy = skipPolicy,
                     )
                     // PRE-LANCIO: solo layer chirurgico (vedi sopra).
                     silenceMediaFor(packageName, BlockReason.APP_BLOCKED, isForeground = false)
@@ -2121,7 +2207,9 @@ class KoruAccessibilityService : AccessibilityService() {
         val profile = snapshot.profiles.firstOrNull { it.id == block.profileId }
         Log.w(TAG, ">>> BLOCKING SECTION ${detected.wireId} in $packageName by '${block.profileTitle}'")
         val appLabel = getAppLabel(packageName)
-        val config = OverlayConfig.fromJsonString(block.relation?.overlayConfigJson)
+        val (config, skipPolicy) = profileBlockOverlay(
+            block.profileId, block.relation, snapshot,
+        )
         mainHandler.post {
             overlayManager?.show(
                 packageName = packageName,
@@ -2130,6 +2218,7 @@ class KoruAccessibilityService : AccessibilityService() {
                 reason = BlockReason.SECTION_BLOCKED,
                 config = config,
                 profileEmoji = block.profileEmoji,
+                bypassPolicy = skipPolicy,
                 // CR-07: scope del bypass = `section:<wireId>` (era null). Senza
                 // questo, "Open anyway" su una sezione marcava il bypass keyed
                 // all'INTERO package, ma il guard dell'evaluator legge la chiave
@@ -2245,13 +2334,23 @@ class KoruAccessibilityService : AccessibilityService() {
             // smonta correttamente l'overlay (era un bug: dopo blocco
             // website l'overlay restava montato anche su tab pulita).
             currentlyBlockingPackage = packageName
+            // Il sito è bloccato dal profilo, quindi consuma lo STESSO budget
+            // di skip delle app: senza, l'utente col tetto esaurito su
+            // Instagram-app aprirebbe instagram.com dal browser senza attrito.
+            // `relation = null`: un blocco di dominio non ha una relation
+            // per-app da cui ereditare il branding dell'overlay.
+            val (siteConfig, siteSkipPolicy) = profileBlockOverlay(
+                block.profileId, null, snapshot,
+            )
             mainHandler.post {
                 overlayManager?.show(
                     packageName = packageName,
                     appLabel = detected.domain,
                     profileTitle = block.profileTitle,
                     reason = BlockReason.WEBSITE_BLOCKED,
+                    config = siteConfig,
                     profileEmoji = block.profileEmoji,
+                    bypassPolicy = siteSkipPolicy,
                     blockedDomain = block.bypassScopeDomain,
                 )
                 // Un video incorporato nella pagina bloccata continua a suonare

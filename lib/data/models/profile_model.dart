@@ -30,6 +30,10 @@ class ProfileModel {
   int get typeCombinations => data.typeCombinations;
   bool get isPaused => data.pausedUntil != 0;
 
+  /// Skip ("Apri comunque") concessi per sessione di blocco: -1 illimitati,
+  /// 0 nessuno (blocco permanente), >0 il massimo.
+  int get skipAllowance => data.skipAllowance;
+
   bool get hasTimeCondition =>
       ProfileType.hasType(typeCombinations, ProfileType.time);
   bool get hasUsageLimit =>

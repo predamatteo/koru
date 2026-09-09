@@ -5,20 +5,23 @@ import android.util.Log
 import org.json.JSONObject
 
 /**
- * Impostazioni UI **globali** leggibili anche dal motore di enforcement: al
- * momento solo il font scelto dall'utente, usato dall'overlay di blocco nativo.
+ * Impostazioni UI **globali** leggibili anche dal motore di enforcement: il
+ * font scelto dall'utente e la durata minima del countdown, entrambi usati
+ * dall'overlay di blocco nativo.
  *
  * Perché uno store dedicato e non [com.dev.koru.overlay.OverlayConfig]:
  * OverlayConfig è per-app-per-profilo (serializzato in `app_profile_relations`),
- * mentre il font è una preferenza globale unica. Metterlo lì significherebbe
- * duplicarlo su ogni relazione e non coprirebbe i default. Hive (dove la
- * preferenza vive lato Flutter) non è leggibile dal processo `:accessibility`.
+ * mentre queste sono preferenze globali uniche. Metterle lì significherebbe
+ * duplicarle su ogni relazione e non coprirebbero i default. Hive (dove le
+ * preferenze vivono lato Flutter) non è leggibile dal processo `:accessibility`.
  *
  * ARCH-03 — su [FileBackedStore] come gli altri store cross-process (pattern di
  * [BypassCountStore]): il main process scrive (via `ProfileMethodChannel.
- * setActiveFontId`), il processo `:accessibility` legge in [OverlayManager].
+ * setActiveFontId` / `setOverlayCountdownSeconds`), il processo `:accessibility`
+ * legge in [OverlayManager].
  *
- * File: `filesDir/koru_ui_settings.json` → `{"activeFontId": 2}`.
+ * File: `filesDir/koru_ui_settings.json` →
+ * `{"activeFontId": 2, "overlayCountdownSeconds": 8}`.
  *
  * La chiave `reelCounterEnabled` è stata RITIRATA: il contatore di reel è
  * sempre attivo e non ha più un interruttore. I file scritti da versioni
@@ -30,15 +33,30 @@ object UiSettingsStore {
     private const val TAG = "UiSettingsStore"
     private const val FILE_NAME = "koru_ui_settings.json"
     private const val KEY_FONT_ID = "activeFontId"
+    private const val KEY_OVERLAY_COUNTDOWN_SECONDS = "overlayCountdownSeconds"
 
     /// id 0 = System font (mirror di `KoruFont.system`, font_catalog.dart).
     const val DEFAULT_FONT_ID = 0
 
+    /// Durata minima del countdown dell'overlay, in secondi. È un **pavimento**:
+    /// [com.dev.koru.service.BlockedScreen] alza a questo valore sia il
+    /// countdown di [com.dev.koru.overlay.OverlayConfig] sia l'override della
+    /// frizione progressiva, mai il contrario. Con il default 8 il
+    /// comportamento è identico a prima che la preferenza esistesse.
+    ///
+    /// Mirror di `kOverlayCountdownMinSeconds` /`kOverlayCountdownDefaultSeconds`
+    /// in `lib/presentation/providers/overlay_countdown_provider.dart`: la UI
+    /// non offre valori sotto il minimo, ma il clamp vive anche qui perché
+    /// questo store è ciò che l'enforcement legge davvero.
+    const val MIN_OVERLAY_COUNTDOWN_SECONDS = 8
+    const val DEFAULT_OVERLAY_COUNTDOWN_SECONDS = MIN_OVERLAY_COUNTDOWN_SECONDS
+
     internal data class State(
         val activeFontId: Int,
+        val overlayCountdownSeconds: Int,
     ) {
         companion object {
-            val DEFAULT = State(DEFAULT_FONT_ID)
+            val DEFAULT = State(DEFAULT_FONT_ID, DEFAULT_OVERLAY_COUNTDOWN_SECONDS)
         }
     }
 
@@ -47,14 +65,25 @@ object UiSettingsStore {
         codec = object : FileBackedStore.Codec<State> {
             override fun serialize(value: State): String = JSONObject()
                 .put(KEY_FONT_ID, value.activeFontId)
+                .put(KEY_OVERLAY_COUNTDOWN_SECONDS, value.overlayCountdownSeconds)
                 .toString()
 
-            override fun deserialize(raw: String): State = State(
-                activeFontId = JSONObject(raw).optInt(KEY_FONT_ID, DEFAULT_FONT_ID),
-            )
+            override fun deserialize(raw: String): State = JSONObject(raw).let { obj ->
+                State(
+                    activeFontId = obj.optInt(KEY_FONT_ID, DEFAULT_FONT_ID),
+                    // Chiave assente = file scritto da una versione precedente
+                    // alla preferenza: default, non zero.
+                    overlayCountdownSeconds = obj
+                        .optInt(
+                            KEY_OVERLAY_COUNTDOWN_SECONDS,
+                            DEFAULT_OVERLAY_COUNTDOWN_SECONDS,
+                        )
+                        .coerceAtLeast(MIN_OVERLAY_COUNTDOWN_SECONDS),
+                )
+            }
         },
         // File assente/corrotto ⇒ default. Non è enforcement: al massimo
-        // l'overlay usa il font di sistema.
+        // l'overlay usa il font di sistema e il countdown minimo.
         corruptFallback = { State.DEFAULT },
     )
 
@@ -67,11 +96,35 @@ object UiSettingsStore {
             DEFAULT_FONT_ID
         }
 
+    /// Pavimento del countdown dell'overlay, in secondi (≥
+    /// [MIN_OVERLAY_COUNTDOWN_SECONDS]). Read cache-ata, sicura sull'hot path.
+    /// Su errore torna il default: una lettura fallita non deve poter
+    /// **accorciare** la frizione.
+    fun overlayCountdownSeconds(context: Context): Int =
+        try {
+            store.read(context).overlayCountdownSeconds
+                .coerceAtLeast(MIN_OVERLAY_COUNTDOWN_SECONDS)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to read ui settings; default overlay countdown", e)
+            DEFAULT_OVERLAY_COUNTDOWN_SECONDS
+        }
+
     /// Persiste il font scelto (chiamato dal main process al cambio preferenza).
     /// Ritorna true se la scrittura è andata a buon fine. Legge-modifica-scrive
     /// così non azzera le altre preferenze del file.
     fun setActiveFontId(context: Context, fontId: Int): Boolean =
         store.mutate(context) { it.copy(activeFontId = fontId) }
+
+    /// Persiste il countdown minimo scelto (chiamato dal main process). Il
+    /// valore è clampato al minimo: nessun caller — nemmeno un channel
+    /// malformato — può portare la frizione sotto la soglia.
+    fun setOverlayCountdownSeconds(context: Context, seconds: Int): Boolean =
+        store.mutate(context) {
+            it.copy(
+                overlayCountdownSeconds =
+                    seconds.coerceAtLeast(MIN_OVERLAY_COUNTDOWN_SECONDS),
+            )
+        }
 
 
     // ---------------- test hooks ----------------

@@ -60,6 +60,7 @@ class ProfileRepository {
     int typeCombinations = 1,
     String colorHex = '#5C8262',
     int? presetId,
+    int skipAllowance = -1,
   }) async {
     final id = await _db.insertProfile(
       ProfilesCompanion.insert(
@@ -70,6 +71,7 @@ class ProfileRepository {
         typeCombinations: Value(typeCombinations),
         colorHex: Value(colorHex),
         presetId: Value(presetId),
+        skipAllowance: Value(skipAllowance),
       ),
     );
     await _channel.notifyProfileChanged(id);
@@ -100,6 +102,10 @@ class ProfileRepository {
     bool? blockNotifications,
     bool? blockAdultContent,
     String? colorHex,
+    /// Skip concessi per sessione di blocco: -1 illimitati, 0 nessuno
+    /// (blocco permanente), >0 il massimo. Lo legge il nativo — vedi
+    /// `SkipAllowancePolicy.kt`.
+    int? skipAllowance,
   }) async {
     final profile = await _db.getProfileById(id);
     if (profile == null) return;
@@ -127,6 +133,7 @@ class ProfileRepository {
                 ? Value(blockAdultContent)
                 : null,
             colorHex: colorHex != null ? Value(colorHex) : null,
+            skipAllowance: skipAllowance != null ? Value(skipAllowance) : null,
           ),
     );
     await _channel.notifyProfileChanged(id);

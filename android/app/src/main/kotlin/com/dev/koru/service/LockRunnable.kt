@@ -27,8 +27,25 @@ import java.util.Calendar
  */
 class LockRunnable(
     private val context: Context,
-    private val onBlock: (String, String, NativeProfile, NativeAppRelation?) -> Unit,
-    private val onLimitBlock: (pkg: String, appLabel: String, limitMinutes: Int, todayMs: Long) -> Unit,
+    /// `intervals` sono le fasce del profilo che sta bloccando: servono al
+    /// backup per calcolare la sessione di [SkipAllowancePolicy] esattamente
+    /// come fa il path primario. Senza, il budget di skip sarebbe applicato
+    /// solo quando l'AccessibilityService è vivo.
+    private val onBlock: (
+        String, String, NativeProfile, NativeAppRelation?, List<NativeInterval>,
+    ) -> Unit,
+    /// `profile`/`intervals` sono il profilo che blocca lo stesso package (se
+    /// esiste) e le sue fasce: servono all'overlay del cap per ereditarne il
+    /// budget di skip, esattamente come fa il path primario. Null quando
+    /// nessun profilo blocca quel package.
+    private val onLimitBlock: (
+        pkg: String,
+        appLabel: String,
+        limitMinutes: Int,
+        todayMs: Long,
+        profile: NativeProfile?,
+        intervals: List<NativeInterval>,
+    ) -> Unit,
     private val onUnblock: () -> Unit,
 ) : Runnable {
 
@@ -257,34 +274,35 @@ class LockRunnable(
         // l'intera lista da un altro callback (reloadProfiles via Flutter
         // bridge); copiare evita ConcurrentModificationException.
         val cal = Calendar.getInstance()
-        val decision = BlockPolicyEvaluator.evaluate(
-            BlockQuery(
-                packageName = pkg,
-                profiles = profiles.toList(),
-                profileApps = profileApps.toMap(),
-                profileIntervals = profileIntervals.toMap(),
-                profileWifis = profileWifis,
-                limitMinutes = limitMinutes,
-                isLimitStrict = isLimitStrict,
-                limitTodayMs = limitTodayMs,
-                // Scope per-app (null): il backup non ha node tree, quindi non
-                // valuta sezioni/siti → solo bypass per-app, come prima.
-                bypassReasonFor = { scope -> OverlayManager.bypassReason(pkg, scope) },
-                nowWallMs = System.currentTimeMillis(),
-                nowMinutesOfDay = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE),
-                todayDayFlag = dayFlag(cal),
-                currentWifiSsid = currentWifiSsid(context),
-                // WEBSITE/SECTION NON sono raggiungibili dal backup: senza
-                // AccessibilityService non c'è l'albero dei nodi per rilevare
-                // URL o sezioni in-app. È un'asimmetria INTENZIONALE: quando
-                // l'accessibility è morto, il blocco siti/sezioni è sospeso.
-                // TODO(health-banner): superficiare "blocco website/sezioni in
-                // pausa" all'utente quando l'AccessibilityService è giù (UI
-                // fuori scope qui).
-                websiteScopeDomain = null,
-                sectionWireId = null,
-            ),
+        // Estratta in una variabile perché serve anche a
+        // [BlockPolicyEvaluator.blockingProfileFor] nel ramo del cap.
+        val query = BlockQuery(
+            packageName = pkg,
+            profiles = profiles.toList(),
+            profileApps = profileApps.toMap(),
+            profileIntervals = profileIntervals.toMap(),
+            profileWifis = profileWifis,
+            limitMinutes = limitMinutes,
+            isLimitStrict = isLimitStrict,
+            limitTodayMs = limitTodayMs,
+            // Scope per-app (null): il backup non ha node tree, quindi non
+            // valuta sezioni/siti → solo bypass per-app, come prima.
+            bypassReasonFor = { scope -> OverlayManager.bypassReason(pkg, scope) },
+            nowWallMs = System.currentTimeMillis(),
+            nowMinutesOfDay = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE),
+            todayDayFlag = dayFlag(cal),
+            currentWifiSsid = currentWifiSsid(context),
+            // WEBSITE/SECTION NON sono raggiungibili dal backup: senza
+            // AccessibilityService non c'è l'albero dei nodi per rilevare
+            // URL o sezioni in-app. È un'asimmetria INTENZIONALE: quando
+            // l'accessibility è morto, il blocco siti/sezioni è sospeso.
+            // TODO(health-banner): superficiare "blocco website/sezioni in
+            // pausa" all'utente quando l'AccessibilityService è giù (UI
+            // fuori scope qui).
+            websiteScopeDomain = null,
+            sectionWireId = null,
         )
+        val decision = BlockPolicyEvaluator.evaluate(query)
 
         when (decision) {
             is BlockDecision.Block -> when (decision.reason) {
@@ -294,7 +312,15 @@ class LockRunnable(
                         val appLabel = getAppLabel(pkg)
                         Log.w(TAG, ">>> [BACKUP] BLOCKING $pkg (daily limit " +
                             "${decision.todayMs / 60_000}/${limitMinutes}min)")
-                        onLimitBlock(pkg, appLabel, limitMinutes, decision.todayMs)
+                        val blockingProfile = BlockPolicyEvaluator.blockingProfileFor(query)
+                        onLimitBlock(
+                            pkg,
+                            appLabel,
+                            limitMinutes,
+                            decision.todayMs,
+                            blockingProfile,
+                            blockingProfile?.let { profileIntervals[it.id] } ?: emptyList(),
+                        )
                         try {
                             NativeDatabase.insertRestrictedAccessEvent(
                                 context,
@@ -314,7 +340,13 @@ class LockRunnable(
                         currentlyBlockingPackage = pkg
                         val appLabel = getAppLabel(pkg)
                         Log.w(TAG, ">>> [BACKUP] BLOCKING $pkg ($appLabel) by profile '${profile.title}'")
-                        onBlock(pkg, appLabel, profile, decision.relation)
+                        onBlock(
+                            pkg,
+                            appLabel,
+                            profile,
+                            decision.relation,
+                            profileIntervals[profile.id] ?: emptyList(),
+                        )
                         try {
                             NativeDatabase.insertBlockSession(context, pkg, System.currentTimeMillis())
                         } catch (_: Exception) {}

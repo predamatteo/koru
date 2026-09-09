@@ -53,6 +53,23 @@
   "notificationFilterTitle": "Filtro notifiche",
   "unlockChallengeTitle": "Sfida di sblocco",
 
+  "overlayTimerTitle": "Timer dell'overlay",
+  "overlayTimerHeadline": "Il conto alla rovescia dura {seconds} secondi",
+  "@overlayTimerHeadline": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "overlayTimerExplainer": "Quando un'app bloccata viene fermata, la schermata di blocco fa un conto alla rovescia prima che \"Apri lo stesso\" diventi toccabile. L'attesa è tutto il punto: ti dà il tempo di accorgerti che non volevi davvero aprirla.",
+  "overlayTimerHowLong": "Quanto dura",
+  "overlayTimerSeconds": "{seconds}s",
+  "@overlayTimerSeconds": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "overlayTimerFloorNote": "È un minimo: {seconds} secondi è la durata più breve che il conto alla rovescia può avere. Quando insisti a sforare un limite giornaliero la schermata di blocco lo allunga da sé, e questa impostazione non lo accorcia mai.",
+  "@overlayTimerFloorNote": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "overlayTimerActionShorten": "accorciare il conto alla rovescia della schermata di blocco",
+
   "strictModeTitle": "Modalità rigida",
   "strictModeStatusOn": "Modalità rigida ATTIVA",
   "strictModeStatusOff": "Modalità rigida SPENTA",
@@ -281,6 +298,17 @@
   "profileEditorSectionInAppContent": "Contenuti nelle app",
   "profileEditorSectionWebsites": "Siti web",
   "profileEditorBlockedDomains": "Domini bloccati",
+  "profileEditorSectionSkips": "Skip consentiti",
+  "profileEditorSkipsUnlimited": "Illimitati",
+  "profileEditorSkipsNone": "Nessuno",
+  "profileEditorSkipsHintUnlimited": "Ogni blocco di questo profilo si può aprire comunque, tutte le volte che vuoi.",
+  "profileEditorSkipsHintNone": "Nessun «Apri comunque»: finché il profilo è attivo il blocco è definitivo — come un limite giornaliero finito.",
+  "profileEditorSkipsHintCount": "{count, plural, one{Un «Apri comunque» per sessione di blocco. Una volta usato, il blocco è definitivo fino alla sessione dopo.} other{{count} «Apri comunque» per sessione di blocco. Esauriti, il blocco è definitivo fino alla sessione dopo.}}",
+  "@profileEditorSkipsHintCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "profileEditorSkipsSessionNote": "Una sessione è una finestra di attivazione (20:00–23:00 dà un budget nuovo ogni sera). Senza fascia oraria si azzera ogni giorno.",
+  "profileEditorActionRaiseSkips": "concedere più skip",
   "profileEditorSectionOnlyOnWifi": "Solo su Wi-Fi",
   "profileEditorWifiNoFilter": "Nessun filtro. Il profilo si attiva su qualsiasi rete.",
   "profileEditorWifiActiveOnlyOn": "Profilo attivo solo su:",

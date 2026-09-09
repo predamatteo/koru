@@ -57,8 +57,9 @@ object BypassCountStore {
 
     /// Tolleranza tra wall delta e elapsed delta. Oltre questa differenza
     /// assumiamo manipolazione dell'orologio. 1h di slack copre NTP/DST/timezone
-    /// legittimi (stesso valore concettuale di [UsageGuardStore]).
-    internal const val TIME_DRIFT_TOLERANCE_MS = 60_000L + 3_600_000L // 1 min + 1 ora DST
+    /// legittimi (stesso valore concettuale di [UsageGuardStore]). Alias del
+    /// valore condiviso in [ClockResetGuard], che è dove la regola vive ora.
+    internal const val TIME_DRIFT_TOLERANCE_MS = ClockResetGuard.TIME_DRIFT_TOLERANCE_MS
 
     /// SEC-05 — tempo "spento" plausibile per un reboot: oltre questo, un
     /// avanzamento wall post-reboot è considerato manipolazione. 2 giorni
@@ -66,7 +67,7 @@ object BypassCountStore {
     /// avanti" di più cade nel ramo fail-secure (congela il giorno → più
     /// frizione). Non avendo un monotonico valido attraverso il reboot, questa
     /// soglia è il miglior riferimento sul tempo realmente trascorso.
-    internal const val MAX_PLAUSIBLE_OFF_MS = 2L * 24 * 3_600_000L // 48h
+    internal const val MAX_PLAUSIBLE_OFF_MS = ClockResetGuard.MAX_PLAUSIBLE_OFF_MS
 
     private val dateFormat: SimpleDateFormat
         get() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -251,47 +252,24 @@ object BypassCountStore {
         // Giorno invariato rispetto alla baseline: niente rollover da decidere.
         if (savedDay == rawToday) return savedDay
 
-        val wallDelta = nowWall - meta.lastWall
-        val elapsedDelta = nowElapsed - meta.lastElapsed
-
-        // Reboot: elapsedRealtime regredito (riparte da ~0 al boot). Il clock
-        // monotonico NON è un riferimento per questo intervallo.
-        val reboot = elapsedDelta < 0L
-
-        // Salto wall indietro (stesso boot): l'utente ha riportato la data a
-        // ieri per azzerare il counter → NON fare rollover, congela.
-        val wallWentBack = !reboot && wallDelta < -TIME_DRIFT_TOLERANCE_MS
-
-        // Salto wall in avanti incoerente (stesso boot): wall corre molto più
-        // dell'elapsed reale → tentativo di "saltare" a un giorno fresco.
-        val wallJumpedForward = !reboot && wallDelta > elapsedDelta + TIME_DRIFT_TOLERANCE_MS
-
-        return when {
-            // Anomalia del clock stesso-boot (avanti o indietro): congela al
-            // giorno salvato → counter NON azzerato → più frizione.
-            wallWentBack || wallJumpedForward -> savedDay
-
-            // Reboot col giorno wall cambiato: SEC-05. Il monotonico non è un
-            // riferimento attraverso il reboot. Il vecchio codice si fidava
-            // CIECAMENTE del wall qui → bastava reboot + data spostata in avanti
-            // per "saltare" a un giorno fresco e azzerare la friction. Ora:
-            //  - avanzamento wall PLAUSIBILE per il tempo realmente spento (un
-            //    device può restare spento ore/giorni): se 0 <= wallDelta <=
-            //    soglia, accettiamo come tempo trascorso → rollover;
-            //  - salto wall ENORME (>> tempo spento plausibile) o NEGATIVO (data
-            //    riportata indietro a cavallo del reboot): è l'attacco → congela
-            //    al giorno salvato → counter NON azzerato → più frizione.
-            // Soglia di plausibilità conservativa: meglio un po' di frizione di
-            // troppo (utente che lascia il device spento >2 giorni e riapre
-            // un'app non-strict capata) che uno sblocco gratis.
-            reboot -> if (wallDelta in 0..MAX_PLAUSIBLE_OFF_MS) rawToday else savedDay
-
-            // Stesso boot, clock coerenti (|wallDelta - elapsedDelta| <= tol) e
-            // wall non andato indietro: rollover di mezzanotte legittimo.
-            kotlin.math.abs(wallDelta - elapsedDelta) <= TIME_DRIFT_TOLERANCE_MS -> rawToday
-
-            // Default fail-secure: giorno cambiato ma clock sospetto → congela.
-            else -> savedDay
+        // La decisione "il tempo trascorso è credibile?" vive in
+        // [ClockResetGuard], condivisa con il budget di skip dei profili
+        // ([SkipAllowancePolicy]): due copie della stessa regola di sicurezza
+        // sarebbero derivate in silenzio. Il comportamento è invariato —
+        // le vecchie branch "wall indietro" e "wall in avanti incoerente"
+        // sono già sottoinsiemi del confronto fra i due delta, perché senza
+        // reboot `elapsedDelta` non è mai negativo.
+        //
+        // Reset concesso ⇒ rollover al giorno wall (counter azzerato).
+        // Reset negato ⇒ si congela al giorno salvato ⇒ counter NON azzerato
+        // ⇒ più frizione. È la direzione fail-secure di SEC-05: un reboot con
+        // la data spostata in avanti di mesi non regala un giorno fresco.
+        return if (
+            ClockResetGuard.allowsReset(meta.lastWall, meta.lastElapsed, nowWall, nowElapsed)
+        ) {
+            rawToday
+        } else {
+            savedDay
         }
     }
 

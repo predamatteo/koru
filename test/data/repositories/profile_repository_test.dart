@@ -35,6 +35,45 @@ void main() {
       await db.close();
     });
 
+    group('skipAllowance', () {
+      test('un profilo nasce senza tetto agli skip', () async {
+        final id = await repo.createProfile(title: 'Sera');
+        final row = await db.getProfileById(id);
+        expect(row!.skipAllowance, SkipAllowance.unlimited);
+      });
+
+      test('createProfile persiste il tetto richiesto', () async {
+        final id = await repo.createProfile(
+          title: 'Sera',
+          skipAllowance: SkipAllowance.none,
+        );
+        final row = await db.getProfileById(id);
+        expect(row!.skipAllowance, SkipAllowance.none);
+      });
+
+      test('updateProfileDetails cambia il tetto', () async {
+        final id = await repo.createProfile(title: 'Sera');
+        await repo.updateProfileDetails(id: id, skipAllowance: 2);
+        expect((await db.getProfileById(id))!.skipAllowance, 2);
+      });
+
+      test('modificare un ALTRO campo non azzera il tetto', () async {
+        // updateProfile usa `.replace()`, che riscrive l'intera riga: una
+        // colonna dimenticata nel companion tornerebbe al suo default. Qui il
+        // default è "skip illimitati", cioè l'esatto contrario di ciò che
+        // l'utente aveva chiesto — rinominare il profilo gli spalancherebbe i
+        // blocchi senza dirglielo.
+        final id = await repo.createProfile(
+          title: 'Sera',
+          skipAllowance: SkipAllowance.none,
+        );
+        await repo.updateProfileDetails(id: id, title: 'Sera tardi');
+        final row = await db.getProfileById(id);
+        expect(row!.title, 'Sera tardi');
+        expect(row.skipAllowance, SkipAllowance.none);
+      });
+    });
+
     group('createProfile', () {
       test('returns a valid id and persists the row with custom fields',
           () async {

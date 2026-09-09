@@ -19,6 +19,7 @@ Profile _profile({
   int dayFlags = DayFlags.allDays,
   int typeCombinations = 0,
   int onUntil = 0,
+  int skipAllowance = SkipAllowance.unlimited,
 }) {
   return Profile(
     id: id,
@@ -44,6 +45,7 @@ Profile _profile({
     sortOrder: 0,
     colorHex: '#000000',
     presetId: null,
+    skipAllowance: skipAllowance,
   );
 }
 

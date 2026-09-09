@@ -374,6 +374,48 @@ abstract class AppLocalizations {
   /// **'Unlock challenge'**
   String get unlockChallengeTitle;
 
+  /// No description provided for @overlayTimerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Overlay timer'**
+  String get overlayTimerTitle;
+
+  /// No description provided for @overlayTimerHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'The countdown lasts {seconds} seconds'**
+  String overlayTimerHeadline(int seconds);
+
+  /// No description provided for @overlayTimerExplainer.
+  ///
+  /// In en, this message translates to:
+  /// **'When a blocked app is stopped, the block screen counts down before \"Open anyway\" can be tapped. That wait is the whole point: it gives you time to notice you didn\'t really mean to open it.'**
+  String get overlayTimerExplainer;
+
+  /// No description provided for @overlayTimerHowLong.
+  ///
+  /// In en, this message translates to:
+  /// **'How long'**
+  String get overlayTimerHowLong;
+
+  /// No description provided for @overlayTimerSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String overlayTimerSeconds(int seconds);
+
+  /// No description provided for @overlayTimerFloorNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a minimum: {seconds} seconds is the shortest the countdown can be. When you keep pushing past a daily limit the block screen makes it longer on its own, and this setting never shortens it.'**
+  String overlayTimerFloorNote(int seconds);
+
+  /// No description provided for @overlayTimerActionShorten.
+  ///
+  /// In en, this message translates to:
+  /// **'shorten the block screen countdown'**
+  String get overlayTimerActionShorten;
+
   /// No description provided for @strictModeTitle.
   ///
   /// In en, this message translates to:
@@ -1291,6 +1333,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Blocked domains'**
   String get profileEditorBlockedDomains;
+
+  /// No description provided for @profileEditorSectionSkips.
+  ///
+  /// In en, this message translates to:
+  /// **'Skips allowed'**
+  String get profileEditorSectionSkips;
+
+  /// No description provided for @profileEditorSkipsUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get profileEditorSkipsUnlimited;
+
+  /// No description provided for @profileEditorSkipsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get profileEditorSkipsNone;
+
+  /// No description provided for @profileEditorSkipsHintUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Every block from this profile can be opened anyway, as many times as you want.'**
+  String get profileEditorSkipsHintUnlimited;
+
+  /// No description provided for @profileEditorSkipsHintNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No «Open anyway» at all: while the profile is on, the block is final — like a daily limit that ran out.'**
+  String get profileEditorSkipsHintNone;
+
+  /// No description provided for @profileEditorSkipsHintCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{One «Open anyway» per blocking session. Once used, the block is final until the next session.} other{{count} «Open anyway» per blocking session. Once used up, the block is final until the next session.}}'**
+  String profileEditorSkipsHintCount(int count);
+
+  /// No description provided for @profileEditorSkipsSessionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A session is one activation window (20:00–23:00 gives a fresh budget every evening). With no time window, it resets daily.'**
+  String get profileEditorSkipsSessionNote;
+
+  /// No description provided for @profileEditorActionRaiseSkips.
+  ///
+  /// In en, this message translates to:
+  /// **'allow more skips'**
+  String get profileEditorActionRaiseSkips;
 
   /// No description provided for @profileEditorSectionOnlyOnWifi.
   ///
