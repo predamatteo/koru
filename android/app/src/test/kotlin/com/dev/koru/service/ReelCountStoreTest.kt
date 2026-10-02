@@ -251,6 +251,59 @@ class ReelCountStoreTest {
         assertThat(ReelCountStore.localDayStart(yesterday)).isEqualTo(yesterday)
     }
 
+    // ── Cambio di fuso (bug osservato rientrando da Reykjavik a Roma) ─────
+
+    private fun <T> inZone(id: String, block: () -> T): T {
+        val previous = java.util.TimeZone.getDefault()
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(id))
+        return try { block() } finally { java.util.TimeZone.setDefault(previous) }
+    }
+
+    @Test
+    fun normalize_mergesTheSameCalendarDayWrittenInTwoZones() {
+        // Stato reale del device: `today` scritto a 00:00Z (fuso UTC), una riga
+        // dello stesso 1 ottobre scritta a 00:00 CEST dopo il rientro.
+        val utcMidnight = 1_790_812_800_000L // 2026-10-01T00:00Z
+        val cestMidnight = 1_790_805_600_000L // 2026-10-01T00:00+02:00
+        val utcPrevDay = utcMidnight - DAY_MS // 2026-09-30T00:00Z
+        val before = state(
+            utcMidnight,
+            mapOf(IG to 68),
+            listOf(
+                ReelCountStore.DayCounts(cestMidnight, mapOf(IG to 200)),
+                ReelCountStore.DayCounts(utcPrevDay, mapOf(IG to 140)),
+            ),
+        )
+        val after = inZone("Europe/Rome") { ReelCountStore.normalize(before) }
+        assertThat(after.today.dayStartMs).isEqualTo(cestMidnight)
+        assertThat(after.today.counts).containsExactly(IG, 268)
+        assertThat(after.history.map { it.dayStartMs })
+            .containsExactly(cestMidnight - DAY_MS)
+        assertThat(after.history.single().counts).containsExactly(IG, 140)
+    }
+
+    @Test
+    fun todayCounts_survivesAZoneChangeBetweenWriteAndRead() {
+        inZone("UTC") {
+            ReelCountStore.add(context, IG, ReelCountStore.FLUSH_EVERY_COUNTS)
+        }
+        ReelCountStore.invalidateCacheForTest()
+        // Stesso istante, fuso diverso: i reel già versati restano "di oggi"
+        // invece di sparire nello storico sotto una chiave che non combacia.
+        val today = inZone("Europe/Rome") { ReelCountStore.todayTotal(context) }
+        // Fra UTC e Roma la data di calendario coincide salvo nelle ore a
+        // cavallo della mezzanotte: lì il conteggio appartiene davvero a ieri.
+        val utcHour = java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC).hour
+        if (utcHour < 22) assertThat(today).isEqualTo(ReelCountStore.FLUSH_EVERY_COUNTS)
+    }
+
+    @Test
+    fun normalizeDayKey_isIdentityForMidnightsOfTheCurrentZone() {
+        val midnight = ReelCountStore.localDayStart(System.currentTimeMillis())
+        assertThat(ReelCountStore.normalizeDayKey(midnight)).isEqualTo(midnight)
+        assertThat(ReelCountStore.normalizeDayKey(0L)).isEqualTo(0L)
+    }
+
     companion object {
         private const val HOUR_MS = 60L * 60 * 1000
         private const val DAY_MS = 24 * HOUR_MS

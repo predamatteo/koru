@@ -42,7 +42,9 @@ import org.json.JSONObject
  *
  * ## Rollover di mezzanotte
  * Il giorno è la mezzanotte LOCALE ([localDayStart]), calcolata con [Calendar]
- * come in [UsageCounter], quindi robusta al DST. A differenza di
+ * come in [UsageCounter], quindi robusta al DST. Un CAMBIO DI FUSO invece
+ * sposta la mezzanotte: le chiavi salvate vengono quindi normalizzate al fuso
+ * corrente a ogni lettura e scrittura ([normalize]). A differenza di
  * [BypassCountStore] **non** c'è guardia monotonica anti clock-abuse: lì il
  * rollover azzera la frizione (spostare l'orologio sarebbe un bypass
  * dell'enforcement), qui azzera solo un numero che l'utente guarda. Chi sposta
@@ -119,7 +121,7 @@ object ReelCountStore {
             // vanno versati prima di aprire il buffer nuovo. Senza questo,
             // scrollare a cavallo delle 00:00 sposterebbe la coda della sera
             // sul giorno dopo.
-            if (pending.isNotEmpty() && day != pendingDayStart) flushLocked(context)
+            if (pending.isNotEmpty() && day != normalizeDayKey(pendingDayStart)) flushLocked(context)
             if (pending.isEmpty()) {
                 pendingDayStart = day
                 pendingSinceUptimeMs = now
@@ -147,10 +149,10 @@ object ReelCountStore {
     /// Richiede il lock già preso.
     private fun flushLocked(context: Context): Boolean {
         if (pending.isEmpty()) return true
-        val day = pendingDayStart
+        val day = normalizeDayKey(pendingDayStart)
         val delta = HashMap(pending)
         val ok = try {
-            store.mutate(context) { merge(it, day, delta, MAX_HISTORY_DAYS) }
+            store.mutate(context) { merge(normalize(it), day, delta, MAX_HISTORY_DAYS) }
         } catch (e: Exception) {
             Log.w(TAG, "flush dei conteggi reel fallito", e)
             false
@@ -185,7 +187,7 @@ object ReelCountStore {
             val persisted = readState(context)
             val out = HashMap<String, Int>()
             if (persisted.today.dayStartMs == day) out.putAll(persisted.today.counts)
-            if (pendingDayStart == day) {
+            if (pending.isNotEmpty() && normalizeDayKey(pendingDayStart) == day) {
                 for ((key, value) in pending) out[key] = (out[key] ?: 0) + value
             }
             return out
@@ -208,11 +210,12 @@ object ReelCountStore {
             val persisted = readState(context)
             for (day in persisted.history) byDay[day.dayStartMs] = day.counts
             byDay[persisted.today.dayStartMs] = persisted.today.counts
-            if (pendingDayStart != 0L) {
-                val base = byDay[pendingDayStart] ?: emptyMap()
+            if (pendingDayStart != 0L && pending.isNotEmpty()) {
+                val pendingDay = normalizeDayKey(pendingDayStart)
+                val base = byDay[pendingDay] ?: emptyMap()
                 val merged = HashMap(base)
                 for ((key, value) in pending) merged[key] = (merged[key] ?: 0) + value
-                byDay[pendingDayStart] = merged
+                byDay[pendingDay] = merged
             }
         }
         val out = ArrayList<DayCounts>(maxDays)
@@ -233,7 +236,7 @@ object ReelCountStore {
     }
 
     private fun readState(context: Context): State = try {
-        store.read(context)
+        normalize(store.read(context))
     } catch (e: Exception) {
         Log.w(TAG, "lettura dei conteggi reel fallita", e)
         State.EMPTY
@@ -373,6 +376,36 @@ object ReelCountStore {
         set(Calendar.SECOND, 0)
         set(Calendar.MILLISECOND, 0)
     }.timeInMillis
+
+    /// Riporta una chiave salvata alla mezzanotte del suo giorno di calendario
+    /// nel fuso CORRENTE. Serve perché la chiave è la mezzanotte del fuso in
+    /// cui è stata scritta: rientrando da Reykjavik (UTC+0) a Roma lo stesso
+    /// 1 ottobre valeva 00:00Z per le righe vecchie e 00:00 CEST (=22:00Z del
+    /// 30) per le nuove — due giorni diversi per [merge], e il "today" veniva
+    /// letto come vuoto. +12h cade dentro il giorno giusto per qualunque
+    /// coppia di fusi che disti meno di 12 ore.
+    internal fun normalizeDayKey(dayStartMs: Long): Long =
+        if (dayStartMs <= 0L) dayStartMs else localDayStart(dayStartMs + HALF_DAY_MS)
+
+    /// [state] con tutte le chiavi normalizzate ([normalizeDayKey]); le righe
+    /// che finiscono sullo stesso giorno vengono sommate. Il giorno più recente
+    /// torna a essere `today`, come dopo un [merge].
+    internal fun normalize(state: State): State {
+        val byDay = HashMap<Long, Map<String, Int>>()
+        for (day in listOf(state.today) + state.history) {
+            if (day.dayStartMs <= 0L) continue
+            val key = normalizeDayKey(day.dayStartMs)
+            byDay[key] = plus(byDay[key] ?: emptyMap(), day.counts)
+        }
+        if (byDay.isEmpty()) return state
+        val days = byDay.entries
+            .sortedByDescending { it.key }
+            .map { DayCounts(it.key, it.value) }
+        val normalized = State(days.first(), trim(days.drop(1), MAX_HISTORY_DAYS))
+        return if (normalized == state) state else normalized
+    }
+
+    private const val HALF_DAY_MS = 12L * 60 * 60 * 1000
 
     internal fun previousLocalDayStart(dayStartMs: Long): Long = Calendar.getInstance().apply {
         timeInMillis = dayStartMs
