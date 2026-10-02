@@ -362,7 +362,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permNotificationListenerSubtitle =>
-      'Filter notifications from blocked apps (Phase 2).';
+      'Filter notifications from blocked apps.';
 
   @override
   String get appLimitsIntro =>
@@ -747,6 +747,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileEditorActionRaiseSkips => 'allow more skips';
+
+  @override
+  String get profileEditorActionUnblockSection => 'unblock a section';
+
+  @override
+  String get profileEditorActionLoosenSchedule =>
+      'shorten the blocking schedule';
+
+  @override
+  String get profileEditorActionNarrowWifi =>
+      'limit blocking to fewer Wi-Fi networks';
 
   @override
   String get profileEditorSectionOnlyOnWifi => 'Only on Wi-Fi';
@@ -1353,6 +1364,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingPresetsBody =>
       'Tap a preset to create a ready-to-go profile. You can edit it later.';
+
+  @override
+  String onboardingPresetAppsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count apps',
+      one: '1 app',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get presetMindfulMorning => 'Mindful Morning';
+
+  @override
+  String get presetDeepWork => 'Deep Work';
+
+  @override
+  String get presetNoScreenEvening => 'No Screen Evening';
 
   @override
   String get onboardingEnterKoru => 'Enter Koru';

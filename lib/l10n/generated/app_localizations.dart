@@ -743,7 +743,7 @@ abstract class AppLocalizations {
   /// No description provided for @permNotificationListenerSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Filter notifications from blocked apps (Phase 2).'**
+  /// **'Filter notifications from blocked apps.'**
   String get permNotificationListenerSubtitle;
 
   /// No description provided for @appLimitsIntro.
@@ -1381,6 +1381,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'allow more skips'**
   String get profileEditorActionRaiseSkips;
+
+  /// No description provided for @profileEditorActionUnblockSection.
+  ///
+  /// In en, this message translates to:
+  /// **'unblock a section'**
+  String get profileEditorActionUnblockSection;
+
+  /// No description provided for @profileEditorActionLoosenSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'shorten the blocking schedule'**
+  String get profileEditorActionLoosenSchedule;
+
+  /// No description provided for @profileEditorActionNarrowWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'limit blocking to fewer Wi-Fi networks'**
+  String get profileEditorActionNarrowWifi;
 
   /// No description provided for @profileEditorSectionOnlyOnWifi.
   ///
@@ -2419,6 +2437,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap a preset to create a ready-to-go profile. You can edit it later.'**
   String get onboardingPresetsBody;
+
+  /// No description provided for @onboardingPresetAppsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 app} other{{count} apps}}'**
+  String onboardingPresetAppsCount(int count);
+
+  /// No description provided for @presetMindfulMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Mindful Morning'**
+  String get presetMindfulMorning;
+
+  /// No description provided for @presetDeepWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep Work'**
+  String get presetDeepWork;
+
+  /// No description provided for @presetNoScreenEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'No Screen Evening'**
+  String get presetNoScreenEvening;
 
   /// No description provided for @onboardingEnterKoru.
   ///

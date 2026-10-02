@@ -1,18 +1,16 @@
 import 'package:collection/collection.dart';
-import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/koru_colors.dart';
-import '../../../../core/di/providers.dart';
-import '../../../../data/database/app_database.dart';
 import '../../../../data/models/profile_model.dart';
 import '../../../../domain/entities/blocked_section.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../l10n/model_labels.dart';
 import '../../../providers/profile_providers.dart';
 import '../../../widgets/koru_pull_to_refresh.dart';
+import '../../../widgets/unlock_challenge_dialog.dart';
 
 /// Configure le sezioni in-app bloccate (Instagram Reels/Stories/Explore,
 /// YouTube Shorts) per il profilo corrente.
@@ -34,6 +32,10 @@ class _BlockInAppContentScreenState
     extends ConsumerState<BlockInAppContentScreen> {
   /// Per ogni package supportato: set di sezioni selezionate.
   final Map<String, Set<BlockedSection>> _perApp = {};
+
+  /// Selezione all'ingresso, per capire se il salvataggio allenta.
+  final Map<String, Set<BlockedSection>> _initialPerApp = {};
+  bool _profileEnabled = false;
   bool _loaded = false;
 
   Future<void> _hydrate() async {
@@ -49,7 +51,9 @@ class _BlockInAppContentScreenState
         (r) => r.packageName == pkg,
       );
       _perApp[pkg] = BlockedSection.decodeSet(relation?.blockedSectionsJson);
+      _initialPerApp[pkg] = {..._perApp[pkg]!};
     }
+    _profileEnabled = profile.isEnabled;
 
     setState(() => _loaded = true);
   }
@@ -63,52 +67,30 @@ class _BlockInAppContentScreenState
   }
 
   Future<void> _save() async {
-    final db = ref.read(appDatabaseProvider);
-    for (final entry in _perApp.entries) {
-      final pkg = entry.key;
-      final sections = entry.value;
-      final json = sections.isEmpty ? null : BlockedSection.encodeSet(sections);
-
-      // Upsert nella relation per questo (profileId, packageName).
-      final existing =
-          await (db.select(db.appProfileRelations)
-                ..where(
-                  (r) =>
-                      r.profileId.equals(widget.profileId) &
-                      r.packageName.equals(pkg),
-                )
-                ..limit(1))
-              .getSingleOrNull();
-      if (existing == null) {
-        await db
-            .into(db.appProfileRelations)
-            .insert(
-              AppProfileRelationsCompanion.insert(
-                profileId: widget.profileId,
-                packageName: pkg,
-                isEnabled: const Value(false),
-                blockedSectionsJson: Value(json),
-              ),
-            );
-      } else {
-        await (db.update(
-          db.appProfileRelations,
-        )..where((r) => r.id.equals(existing.id))).write(
-          AppProfileRelationsCompanion(blockedSectionsJson: Value(json)),
+    if (!_loaded) return;
+    // Togliere una sezione a un profilo acceso allenta la protezione: sfida,
+    // come per lo spegnimento. Aggiungerne è gratis.
+    final weakens =
+        _profileEnabled &&
+        _perApp.entries.any(
+          (e) => (_initialPerApp[e.key] ?? const {})
+              .difference(e.value)
+              .isNotEmpty,
         );
-      }
+    if (weakens) {
+      final granted = await requireUnlockChallenge(
+        context,
+        ref,
+        action: AppLocalizations.of(context).profileEditorActionUnblockSection,
+      );
+      if (!granted || !mounted) return;
     }
-    await ref
-        .read(profileRepositoryProvider)
-        .setAppsForProfile(
-          widget.profileId,
-          // preserve current blocklist by re-writing it intact
-          (await ref.read(profileByIdProvider(widget.profileId).future))?.apps
-                  .where((r) => r.isEnabled)
-                  .map((r) => r.packageName)
-                  .toList() ??
-              const [],
-        );
+    // Via repository: ogni scrittura notifica il motore nativo.
+    final repo = ref.read(profileRepositoryProvider);
+    for (final entry in _perApp.entries) {
+      await repo.setBlockedSections(widget.profileId, entry.key, entry.value);
+    }
+    ref.invalidate(profileByIdProvider(widget.profileId));
     if (mounted) context.pop();
   }
 

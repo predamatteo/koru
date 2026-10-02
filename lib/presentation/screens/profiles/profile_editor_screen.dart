@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' as d;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,8 +7,8 @@ import '../../../core/constants/koru_colors.dart';
 import '../../../core/constants/layout.dart';
 import '../../../core/constants/profile_types.dart';
 import '../../../core/di/providers.dart';
-import '../../../data/database/app_database.dart';
 import '../../../domain/entities/blocked_section.dart';
+import '../../../domain/entities/schedule_coverage.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../l10n/model_labels.dart';
 import '../../providers/achievements_provider.dart';
@@ -170,8 +169,35 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
       _blockedSections = sections;
       _fullyBlockedPkgs = fullyBlocked;
       _appsCount = appsCount;
+      // Dal DB, non da `_slots`: se il vincolo orario non ha fasce salvate,
+      // `_slots` contiene la fascia di default solo per la UI.
+      _loadedCoverage = ScheduleCoverage(
+        dayFlags: profile.dayFlags,
+        timeEnabled: _timeEnabled,
+        intervals: [
+          for (final iv in profile.intervals)
+            (from: iv.fromMinutes, to: iv.toMinutes),
+        ],
+      );
     });
   }
+
+  /// Giorni/fasce con cui il profilo è stato caricato. Stessa funzione di
+  /// [_loadedSkipAllowance]: dà la direzione del cambiamento al salvataggio.
+  ScheduleCoverage? _loadedCoverage;
+
+  ScheduleCoverage _currentCoverage() => ScheduleCoverage(
+    dayFlags: _dayFlags,
+    timeEnabled: _timeEnabled,
+    intervals: [
+      if (_timeEnabled)
+        for (final s in _slots)
+          (
+            from: s.from.hour * 60 + s.from.minute,
+            to: s.to.hour * 60 + s.to.minute,
+          ),
+    ],
+  );
 
   Future<void> _addCurrentWifi() async {
     final ssid = await ProfilesWifiHelper.readCurrentSsid(ref);
@@ -188,7 +214,33 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
       return;
     }
     if (_wifiSsids.contains(ssid)) return;
-    setState(() => _wifiSsids = [..._wifiSsids, ssid]);
+    await _applyWifis([..._wifiSsids, ssid]);
+  }
+
+  /// Il vincolo Wi-Fi RESTRINGE il profilo (attivo solo su quelle reti),
+  /// quindi la direzione è controintuitiva: aggiungere il primo SSID, o
+  /// toglierne uno lasciandone altri, indebolisce; aggiungerne uno a una
+  /// lista non vuota o togliere l'ultimo rafforza.
+  static bool _wifiChangeWeakens(List<String> from, List<String> to) {
+    if (to.isEmpty) return false;
+    if (from.isEmpty) return true;
+    return !to.toSet().containsAll(from);
+  }
+
+  /// Unico punto di scrittura dei Wi-Fi: sfida nel verso che allenta un
+  /// profilo acceso, poi persistenza immediata (il profilo esiste già).
+  Future<void> _applyWifis(List<String> next) async {
+    if (!widget.isNew &&
+        _isEnabled &&
+        _wifiChangeWeakens(_wifiSsids, next)) {
+      final granted = await requireUnlockChallenge(
+        context,
+        ref,
+        action: AppLocalizations.of(context).profileEditorActionNarrowWifi,
+      );
+      if (!granted || !mounted) return;
+    }
+    setState(() => _wifiSsids = next);
     if (!widget.isNew && widget.profileId != null) {
       await ref
           .read(profileRepositoryProvider)
@@ -224,24 +276,24 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     );
     if (result == null || result.isEmpty) return;
     if (_wifiSsids.contains(result)) return;
-    setState(() => _wifiSsids = [..._wifiSsids, result]);
-    if (!widget.isNew && widget.profileId != null) {
-      await ref
-          .read(profileRepositoryProvider)
-          .setWifisForProfile(widget.profileId!, _wifiSsids);
-    }
+    if (!mounted) return;
+    await _applyWifis([..._wifiSsids, result]);
   }
 
-  Future<void> _removeWifi(String ssid) async {
-    setState(() => _wifiSsids = _wifiSsids.where((s) => s != ssid).toList());
-    if (!widget.isNew && widget.profileId != null) {
-      await ref
-          .read(profileRepositoryProvider)
-          .setWifisForProfile(widget.profileId!, _wifiSsids);
-    }
-  }
+  Future<void> _removeWifi(String ssid) =>
+      _applyWifis(_wifiSsids.where((s) => s != ssid).toList());
 
   Future<void> _toggleSection(BlockedSection s, bool on) async {
+    // Sbloccare una sezione su un profilo acceso allenta la protezione: passa
+    // dalla sfida come lo spegnimento del profilo. Bloccarla è gratis.
+    if (!on && _isEnabled && !widget.isNew) {
+      final granted = await requireUnlockChallenge(
+        context,
+        ref,
+        action: AppLocalizations.of(context).profileEditorActionUnblockSection,
+      );
+      if (!granted || !mounted) return;
+    }
     setState(() {
       if (on) {
         _blockedSections = {..._blockedSections, s};
@@ -258,39 +310,13 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
   /// Aggiorna o crea la relation per `packageName` con il subset
   /// corrente di [BlockedSection] rilevanti per quel package.
   Future<void> _persistSectionsForPackage(String packageName) async {
-    final profileId = widget.profileId!;
-    final db = ref.read(appDatabaseProvider);
-    final relevant = _blockedSections
-        .where((s) => s.packageName == packageName)
-        .toSet();
-    final json = BlockedSection.encodeSet(relevant);
-    final existing =
-        await (db.select(db.appProfileRelations)
-              ..where(
-                (r) =>
-                    r.profileId.equals(profileId) &
-                    r.packageName.equals(packageName),
-              )
-              ..limit(1))
-            .getSingleOrNull();
-    if (existing == null) {
-      await db
-          .into(db.appProfileRelations)
-          .insert(
-            AppProfileRelationsCompanion.insert(
-              profileId: profileId,
-              packageName: packageName,
-              isEnabled: const d.Value(false),
-              blockedSectionsJson: d.Value(json),
-            ),
-          );
-    } else {
-      await (db.update(
-        db.appProfileRelations,
-      )..where((r) => r.id.equals(existing.id))).write(
-        AppProfileRelationsCompanion(blockedSectionsJson: d.Value(json)),
-      );
-    }
+    await ref
+        .read(profileRepositoryProvider)
+        .setBlockedSections(
+          widget.profileId!,
+          packageName,
+          _blockedSections.where((s) => s.packageName == packageName).toSet(),
+        );
   }
 
   Future<void> _save() async {
@@ -306,12 +332,32 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     // Concedere PIÙ skip è un indebolimento della protezione, quindi passa
     // dalla sfida di sblocco; toglierne è gratis (vedi [SkipAllowance]). Su un
     // profilo nuovo non c'è niente da indebolire: non esisteva.
+    var challengePassed = false;
     if (!widget.isNew &&
         SkipAllowance.isWeakening(_loadedSkipAllowance, _skipAllowance)) {
       final granted = await requireUnlockChallenge(
         context,
         ref,
         action: AppLocalizations.of(context).profileEditorActionRaiseSkips,
+      );
+      if (!granted) return;
+      if (!mounted) return;
+      challengePassed = true;
+    }
+    // Ridurre giorni o fasce di un profilo ACCESO vale quanto spegnerlo per
+    // quei minuti: stessa sfida. Su un profilo spento non c'è nulla da
+    // allentare, e allargare la copertura è sempre gratis.
+    final loadedCoverage = _loadedCoverage;
+    // Un salvataggio = al massimo una sfida.
+    if (!challengePassed &&
+        !widget.isNew &&
+        _isEnabled &&
+        loadedCoverage != null &&
+        ScheduleCoverage.isWeakening(loadedCoverage, _currentCoverage())) {
+      final granted = await requireUnlockChallenge(
+        context,
+        ref,
+        action: AppLocalizations.of(context).profileEditorActionLoosenSchedule,
       );
       if (!granted) return;
       if (!mounted) return;
@@ -361,26 +407,16 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
 
     // Persist sezioni per tutti i pacchetti coinvolti (anche quelli
     // svuotati, per garantire coerenza al save del nuovo profilo).
+    // Via repository: ogni scrittura notifica il nativo. Prima questo era un
+    // insert Drift diretto DOPO l'ultima notifica, e un profilo nuovo che
+    // bloccava solo Reels/Shorts non veniva applicato fino a un reload esterno.
     if (widget.isNew) {
       for (final pkg in BlockedSection.supportedPackages) {
-        // workaround: uso il nuovo profileId con un salvataggio manuale.
         final relevant = _blockedSections
             .where((s) => s.packageName == pkg)
             .toSet();
         if (relevant.isEmpty) continue;
-        final db = ref.read(appDatabaseProvider);
-        await db
-            .into(db.appProfileRelations)
-            .insert(
-              AppProfileRelationsCompanion.insert(
-                profileId: profileId,
-                packageName: pkg,
-                isEnabled: const d.Value(false),
-                blockedSectionsJson: d.Value(
-                  BlockedSection.encodeSet(relevant),
-                ),
-              ),
-            );
+        await repo.setBlockedSections(profileId, pkg, relevant);
       }
     }
 

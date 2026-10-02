@@ -106,6 +106,10 @@ class _SetBlockedAppsScreenState extends ConsumerState<SetBlockedAppsScreen> {
   }
 
   Future<void> _save() async {
+    // Prima di `_hydrate` selezione e stato del profilo sono ancora vuoti:
+    // `_weakensProtection` vedrebbe "nessun cambiamento" e il salvataggio
+    // svuoterebbe la blocklist senza sfida.
+    if (!_loaded) return;
     if (_weakensProtection()) {
       final granted = await requireUnlockChallenge(
         context,
@@ -208,7 +212,12 @@ class _SetBlockedAppsScreenState extends ConsumerState<SetBlockedAppsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.blockedAppsSelectApps),
-        actions: [TextButton(onPressed: _save, child: Text(l10n.commonSave))],
+        actions: [
+          TextButton(
+            onPressed: _loaded ? _save : null,
+            child: Text(l10n.commonSave),
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(64),
           child: Padding(

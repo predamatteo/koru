@@ -166,6 +166,53 @@ class ProfileRepository {
     await _channel.notifyProfileChanged(profileId);
   }
 
+  /// Sezioni in-app bloccate per ([profileId], [packageName]). Upsert sulla
+  /// relation: se l'app non ha ancora una riga la crea disattivata (blocca
+  /// solo le sezioni, non l'app intera).
+  ///
+  /// Passa da qui e non da una scrittura Drift diretta per la stessa ragione
+  /// degli altri setter: il motore nativo rilegge i profili solo su
+  /// [notifyProfileChanged]. Prima i toggle delle sezioni scrivevano nel DB e
+  /// basta, e il blocco di Reels/Shorts cambiava solo al reload successivo.
+  Future<void> setBlockedSections(
+    int profileId,
+    String packageName,
+    Set<BlockedSection> sections,
+  ) async {
+    final json = sections.isEmpty ? null : BlockedSection.encodeSet(sections);
+    await _db.transaction(() async {
+      final existing =
+          await (_db.select(_db.appProfileRelations)
+                ..where(
+                  (r) =>
+                      r.profileId.equals(profileId) &
+                      r.packageName.equals(packageName),
+                )
+                ..limit(1))
+              .getSingleOrNull();
+      if (existing == null) {
+        if (json == null) return;
+        await _db
+            .into(_db.appProfileRelations)
+            .insert(
+              AppProfileRelationsCompanion.insert(
+                profileId: profileId,
+                packageName: packageName,
+                isEnabled: const Value(false),
+                blockedSectionsJson: Value(json),
+              ),
+            );
+      } else {
+        await (_db.update(
+          _db.appProfileRelations,
+        )..where((r) => r.id.equals(existing.id))).write(
+          AppProfileRelationsCompanion(blockedSectionsJson: Value(json)),
+        );
+      }
+    });
+    await _channel.notifyProfileChanged(profileId);
+  }
+
   Future<List<String>> getWifisForProfile(int profileId) async {
     final rows = await _db.getWifisForProfile(profileId);
     return rows.map((w) => w.ssid).toList(growable: false);

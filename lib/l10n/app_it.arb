@@ -135,7 +135,7 @@
   "permNotifications": "Notifiche",
   "permNotificationsSubtitle": "Farti avvisare da Koru quando il blocco ha bisogno di attenzione.",
   "permNotificationListener": "Lettore di notifiche",
-  "permNotificationListenerSubtitle": "Filtrare le notifiche delle app bloccate (Fase 2).",
+  "permNotificationListenerSubtitle": "Filtrare le notifiche delle app bloccate.",
 
   "appLimitsIntro": "In ordine di quanto le hai usate oggi. Tocca un'app per impostare un tetto giornaliero in minuti.",
   "appLimitsNotUsedToday": "Non usata oggi",
@@ -309,6 +309,9 @@
   },
   "profileEditorSkipsSessionNote": "Una sessione è una finestra di attivazione (20:00–23:00 dà un budget nuovo ogni sera). Senza fascia oraria si azzera ogni giorno.",
   "profileEditorActionRaiseSkips": "concedere più skip",
+  "profileEditorActionUnblockSection": "sbloccare una sezione",
+  "profileEditorActionLoosenSchedule": "ridurre gli orari di blocco",
+  "profileEditorActionNarrowWifi": "limitare il blocco a meno reti Wi-Fi",
   "profileEditorSectionOnlyOnWifi": "Solo su Wi-Fi",
   "profileEditorWifiNoFilter": "Nessun filtro. Il profilo si attiva su qualsiasi rete.",
   "profileEditorWifiActiveOnlyOn": "Profilo attivo solo su:",
@@ -570,6 +573,13 @@
   "onboardingLauncherSkipHint": "Oppure salta — Koru funziona bene in entrambi i casi.",
   "onboardingPresetsTitle": "Avvio rapido",
   "onboardingPresetsBody": "Tocca un preset per creare un profilo già pronto. Puoi modificarlo più avanti.",
+  "onboardingPresetAppsCount": "{count, plural, =1{1 app} other{{count} app}}",
+  "@onboardingPresetAppsCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "presetMindfulMorning": "Mattino consapevole",
+  "presetDeepWork": "Deep Work",
+  "presetNoScreenEvening": "Sera senza schermi",
   "onboardingEnterKoru": "Entra in Koru",
   "onboardingSkipForNow": "Salta per ora",
 
