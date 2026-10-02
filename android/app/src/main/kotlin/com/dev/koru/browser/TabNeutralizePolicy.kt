@@ -78,14 +78,16 @@ object TabNeutralizePolicy {
     const val FOCUS_SETTLE_DELAY_MS = 250L
 
     /**
-     * Tentativi totali (scrittura diretta + un solo ritento dopo il focus).
+     * Tentativi totali: il primo chiede il focus, gli altri scrivono — con un
+     * giro di margine se l'albero non e' ancora stato ripubblicato col focus
+     * quando scade [FOCUS_SETTLE_DELAY_MS].
      *
      * Il tetto esiste per lo stesso motivo di `MAX_SILENCE_ATTEMPTS`: senza,
      * un browser che rifiuta sistematicamente `ACTION_SET_TEXT` terrebbe il
      * HOME appeso per sempre, e il blocco non verrebbe MAI applicato — cioe' un
      * fallimento di questa feature diventerebbe un buco di enforcement.
      */
-    const val MAX_ATTEMPTS = 2
+    const val MAX_ATTEMPTS = 3
 
     /**
      * Finestra in cui il dismiss automatico dell'overlay resta sospeso per il
@@ -140,13 +142,24 @@ object TabNeutralizePolicy {
      *   `:id/origin` di Chrome (il chip del dominio) sono TextView in sola
      *   lettura e vanno scartati a favore del config successivo.
      * @param supportsSetText se il nodo espone davvero `ACTION_SET_TEXT`.
+     * @param supportsImeEnter se il nodo espone `ACTION_IME_ENTER` ORA.
      * @param nodeFocusable / @param nodeFocused stato del focus di input.
      *
-     * Si prova la scrittura DIRETTA prima del focus, non per ottimizzare ma per
-     * non far comparire la tastiera: dare il focus alla barra fa aprire l'IME,
-     * che e' `TYPE_INPUT_METHOD` e quindi si disegna SOPRA l'overlay di blocco
-     * (`TYPE_APPLICATION_OVERLAY`). Se la scrittura diretta basta, l'utente non
-     * vede nessun lampo di tastiera.
+     * ## Perche' serve il focus (il bug della prima versione)
+     * La prima versione scriveva SENZA focus per non far comparire la tastiera
+     * sopra l'overlay. Ma `TextView` esegue `ACTION_IME_ENTER` solo se
+     * `isFocused()`, e ritorna `true` in ogni caso: sulla barra non
+     * focalizzata la conferma era un no-op che diceva di essere riuscito. La
+     * barra mostrava `about:blank`, la scheda restava sul dominio bloccato, e
+     * il ramo di ritento col focus non partiva mai — cioe' il bug originale
+     * (browser inapribile) era ancora tutto li'.
+     *
+     * Per questo [Step.WRITE_AND_COMMIT] richiede che il nodo PUBBLICHI
+     * `ACTION_IME_ENTER`: `TextView` lo aggiunge all'`actionList` solo quando
+     * e' editabile E focalizzato, quindi e' il segnale esatto di "la conferma
+     * fara' davvero qualcosa". Il prezzo e' un lampo di tastiera sopra
+     * l'overlay prima del HOME; l'alternativa e' un blocco che non libera
+     * nulla.
      */
     fun firstStep(
         attempt: Int,
@@ -154,13 +167,14 @@ object TabNeutralizePolicy {
         clearUrlAllowed: Boolean,
         nodeEditable: Boolean,
         supportsSetText: Boolean,
+        supportsImeEnter: Boolean,
         nodeFocusable: Boolean,
         nodeFocused: Boolean,
     ): Step {
         if (sdkInt < MIN_SDK_FOR_COMMIT) return Step.UNSUPPORTED
         if (!clearUrlAllowed) return Step.UNSUPPORTED
         if (!nodeEditable) return Step.UNSUPPORTED
-        if (supportsSetText) return Step.WRITE_AND_COMMIT
+        if (supportsSetText && supportsImeEnter) return Step.WRITE_AND_COMMIT
         if (nodeFocusable && !nodeFocused && attempt + 1 < MAX_ATTEMPTS) {
             return Step.FOCUS_THEN_RETRY
         }

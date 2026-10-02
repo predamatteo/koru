@@ -131,6 +131,8 @@ object TabNeutralizer {
             clearUrlAllowed = config.clearUrl,
             nodeEditable = node.isEditable,
             supportsSetText = supportsAction(node, AccessibilityNodeInfo.ACTION_SET_TEXT),
+            supportsImeEnter = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                supportsAction(node, AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id),
             nodeFocusable = focusable,
             nodeFocused = focused,
         )
@@ -138,7 +140,8 @@ object TabNeutralizer {
             TabNeutralizePolicy.Step.UNSUPPORTED -> null
 
             TabNeutralizePolicy.Step.FOCUS_THEN_RETRY -> {
-                node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+                val focusOk = node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+                BlackBox.log(BB_TAG, "neutralize focus=$focusOk su ${config.viewId} (attempt=$attempt)")
                 Outcome.RETRY_AFTER_FOCUS
             }
 

@@ -16,6 +16,8 @@ import org.junit.Test
 class TabNeutralizePolicyTest {
 
     /// La barra degli indirizzi "sana": editabile, scrivibile, non focalizzata.
+    /// `supportsImeEnter` segue il focus come fa `TextView`, che pubblica
+    /// l'azione solo quando e' editabile E focalizzato.
     private fun firstStep(
         attempt: Int = 0,
         sdkInt: Int = 34,
@@ -24,12 +26,14 @@ class TabNeutralizePolicyTest {
         supportsSetText: Boolean = true,
         nodeFocusable: Boolean = true,
         nodeFocused: Boolean = false,
+        supportsImeEnter: Boolean = nodeFocused,
     ) = TabNeutralizePolicy.firstStep(
         attempt = attempt,
         sdkInt = sdkInt,
         clearUrlAllowed = clearUrlAllowed,
         nodeEditable = nodeEditable,
         supportsSetText = supportsSetText,
+        supportsImeEnter = supportsImeEnter,
         nodeFocusable = nodeFocusable,
         nodeFocused = nodeFocused,
     )
@@ -37,16 +41,37 @@ class TabNeutralizePolicyTest {
     // ─── firstStep: il caso buono ───────────────────────────────────────────
 
     @Test
-    fun barraScrivibile_scriveSubitoSenzaChiedereIlFocus() {
-        // Il focus farebbe comparire la tastiera SOPRA l'overlay di blocco
-        // (TYPE_INPUT_METHOD > TYPE_APPLICATION_OVERLAY): se la scrittura
-        // diretta basta, non lo chiediamo.
-        assertThat(firstStep()).isEqualTo(Step.WRITE_AND_COMMIT)
+    fun barraNonFocalizzata_chiedePrimaIlFocus() {
+        // Regressione: senza focus TextView ignora ACTION_IME_ENTER ma ritorna
+        // true lo stesso. Scrivere qui "riusciva" senza navigare, e la scheda
+        // restava sul dominio bloccato.
+        assertThat(firstStep()).isEqualTo(Step.FOCUS_THEN_RETRY)
     }
 
     @Test
-    fun barraGiaFocalizzata_scriveUgualmente() {
+    fun barraFocalizzata_scriveEConferma() {
         assertThat(firstStep(nodeFocused = true)).isEqualTo(Step.WRITE_AND_COMMIT)
+    }
+
+    @Test
+    fun imeEnterPubblicatoSenzaFocus_scriveSubito() {
+        // Es. campi Compose, che espongono l'azione IME a prescindere dal
+        // focus: se la conferma e' disponibile non serve la tastiera.
+        assertThat(firstStep(supportsImeEnter = true)).isEqualTo(Step.WRITE_AND_COMMIT)
+    }
+
+    @Test
+    fun focalizzataMaSenzaImeEnter_siArrende() {
+        // Ha gia' il focus e la conferma non c'e' comunque: un altro giro di
+        // focus non cambierebbe nulla.
+        assertThat(firstStep(nodeFocused = true, supportsImeEnter = false))
+            .isEqualTo(Step.UNSUPPORTED)
+    }
+
+    @Test
+    fun nonFocalizzataAllUltimoTentativo_siArrende() {
+        assertThat(firstStep(attempt = TabNeutralizePolicy.MAX_ATTEMPTS - 1))
+            .isEqualTo(Step.UNSUPPORTED)
     }
 
     // ─── firstStep: i rami che devono degradare ─────────────────────────────
@@ -61,7 +86,7 @@ class TabNeutralizePolicyTest {
 
     @Test
     fun api30_esattamenteAlLimite_siParte() {
-        assertThat(firstStep(sdkInt = TabNeutralizePolicy.MIN_SDK_FOR_COMMIT))
+        assertThat(firstStep(sdkInt = TabNeutralizePolicy.MIN_SDK_FOR_COMMIT, nodeFocused = true))
             .isEqualTo(Step.WRITE_AND_COMMIT)
     }
 

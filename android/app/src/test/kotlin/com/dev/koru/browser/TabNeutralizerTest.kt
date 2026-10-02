@@ -43,11 +43,13 @@ class TabNeutralizerTest {
     )
 
     /// Barra degli indirizzi credibile: editabile, espone SET_TEXT, non focalizzata.
+    /// Come `TextView`, pubblica ACTION_IME_ENTER solo quando e' focalizzata.
     private fun urlBarNode(
         editable: Boolean = true,
         setText: Boolean = true,
         focusable: Boolean = true,
         focused: Boolean = false,
+        imeEnter: Boolean = focused,
         text: String = "reddit.com",
     ): AccessibilityNodeInfo {
         val node = mockk<AccessibilityNodeInfo>(relaxed = true)
@@ -55,8 +57,10 @@ class TabNeutralizerTest {
         every { node.isFocusable } returns focusable
         every { node.isFocused } returns focused
         every { node.text } returns text
-        every { node.actionList } returns
-            if (setText) listOf(AccessibilityAction.ACTION_SET_TEXT) else emptyList()
+        every { node.actionList } returns buildList {
+            if (setText) add(AccessibilityAction.ACTION_SET_TEXT)
+            if (imeEnter) add(AccessibilityAction.ACTION_IME_ENTER)
+        }
         return node
     }
 
@@ -86,7 +90,7 @@ class TabNeutralizerTest {
 
     @Test
     fun scriveUrlNeutroEConferma_riportaSuccesso() {
-        val node = urlBarNode()
+        val node = urlBarNode(focused = true)
         every { node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, any()) } returns true
         every { node.performAction(imeEnterId) } returns true
         var result: Boolean? = null
@@ -107,7 +111,7 @@ class TabNeutralizerTest {
 
     @Test
     fun scriveEsattamenteAboutBlank() {
-        val node = urlBarNode()
+        val node = urlBarNode(focused = true)
         val written = mutableListOf<Bundle>()
         every {
             node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, capture(written))
@@ -123,16 +127,47 @@ class TabNeutralizerTest {
     }
 
     @Test
-    fun nonChiedeIlFocusQuandoLaScritturaDirettaBasta() {
+    fun barraGiaFocalizzata_nonRichiedeIlFocus() {
         // Il focus fa comparire la tastiera sopra l'overlay: se non serve, non
         // deve essere chiesto.
-        val node = urlBarNode()
+        val node = urlBarNode(focused = true)
         every { node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, any()) } returns true
         every { node.performAction(imeEnterId) } returns true
 
         TabNeutralizer.neutralize({ rootFinding(node) }, listOf(config()), handler()) {}
 
         verify(exactly = 0) { node.performAction(AccessibilityNodeInfo.ACTION_FOCUS) }
+    }
+
+    @Test
+    fun barraNonFocalizzata_nonScriveAlBuioMaChiedeIlFocus() {
+        // Regressione del bug on-device: su una barra non focalizzata TextView
+        // ignora ACTION_IME_ENTER e ritorna true lo stesso. Scrivere li' dava
+        // "neutralize OK" con la scheda ancora sul dominio bloccato.
+        val unfocused = urlBarNode()
+        every { unfocused.performAction(imeEnterId) } returns true
+        val focused = urlBarNode(focused = true)
+        every { focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, any()) } returns true
+        every { focused.performAction(imeEnterId) } returns true
+
+        var call = 0
+        var result: Boolean? = null
+        runAndSettle {
+            TabNeutralizer.neutralize(
+                rootProvider = { if (call++ == 0) rootFinding(unfocused) else rootFinding(focused) },
+                configs = listOf(config()),
+                handler = handler(),
+            ) { result = it }
+        }
+
+        verify { unfocused.performAction(AccessibilityNodeInfo.ACTION_FOCUS) }
+        verify(exactly = 0) { unfocused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, any()) }
+        verify(exactly = 0) { unfocused.performAction(imeEnterId) }
+        verifyOrder {
+            focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, any())
+            focused.performAction(imeEnterId)
+        }
+        assertThat(result).isTrue()
     }
 
     // ─── fallimenti: devono degradare, non appendersi ───────────────────────
@@ -221,7 +256,7 @@ class TabNeutralizerTest {
         // Su Chrome `:id/origin` (chip del dominio, TextView) matcha prima di
         // `:id/url_bar`: non deve far fallire tutta la neutralizzazione.
         val readOnly = urlBarNode(editable = false, setText = false)
-        val writable = urlBarNode()
+        val writable = urlBarNode(focused = true)
         every { writable.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, any()) } returns true
         every { writable.performAction(imeEnterId) } returns true
 
@@ -244,7 +279,7 @@ class TabNeutralizerTest {
     @Test
     fun senzaSetText_chiedeIlFocusERitenta() {
         val first = urlBarNode(setText = false)
-        val afterFocus = urlBarNode()
+        val afterFocus = urlBarNode(focused = true)
         every { afterFocus.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, any()) } returns true
         every { afterFocus.performAction(imeEnterId) } returns true
 
