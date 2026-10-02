@@ -26,17 +26,18 @@ final periodScreenTimeMsProvider = FutureProvider<int>((ref) async {
 
 /// Screen-time del periodo precedente a quello visualizzato (per il delta %).
 /// Navigando indietro il confronto scorre con la finestra: guardando ieri, il
-/// paragone è con l'altroieri.
+/// paragone è con l'altroieri. Oggi si confronta con la STESSA fascia oraria
+/// di ieri (vedi [StatisticsPeriod.previousRangeMs]).
 final previousPeriodScreenTimeMsProvider = FutureProvider<int>((ref) async {
   final period = ref.watch(selectedPeriodProvider);
-  final range = period.currentRangeMs(
+  final prev = period.previousRangeMs(
     shiftDays: ref.watch(selectedDayOffsetProvider),
   );
-  final windowMs = range.to - range.from;
-  final prevFrom = range.from - windowMs;
-  final prevTo = range.from;
   final blocking = ref.watch(platformChannelServiceProvider).blocking;
-  final list = await blocking.getUsageStats(startMs: prevFrom, endMs: prevTo);
+  final list = await blocking.getUsageStats(
+    startMs: prev.from,
+    endMs: prev.to,
+  );
   return list.fold<int>(0, (sum, a) => sum + a.totalTimeMs);
 });
 

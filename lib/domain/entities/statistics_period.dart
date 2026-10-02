@@ -62,6 +62,35 @@ enum StatisticsPeriod {
     return (from: from.millisecondsSinceEpoch, to: to.millisecondsSinceEpoch);
   }
 
+  /// Finestra di confronto per il delta "% rispetto a ieri / settimana
+  /// scorsa": il periodo immediatamente precedente a [currentRangeMs].
+  ///
+  /// Se il periodo è IN CORSO ([shiftDays] == 0) si confronta lo stesso
+  /// tratto di orologio — oggi 00:00→10:07 contro ieri 00:00→10:07. Prima si
+  /// prendeva la finestra di pari durata subito prima della mezzanotte (ieri
+  /// 13:53→24:00), e la mattina mostrava cali enormi che non esistevano.
+  /// Su un periodo chiuso il confronto è col periodo precedente intero.
+  ({int from, int to}) previousRangeMs({DateTime? now, int shiftDays = 0}) {
+    final ref = now ?? DateTime.now();
+    final anchor = DateTime(ref.year, ref.month, ref.day - shiftDays);
+    final from = DateTime(
+      anchor.year,
+      anchor.month,
+      anchor.day - (daysBack - 1) - daysBack,
+    );
+    final to = shiftDays == 0
+        ? DateTime(
+            ref.year,
+            ref.month,
+            ref.day - daysBack,
+            ref.hour,
+            ref.minute,
+            ref.second,
+          )
+        : DateTime(anchor.year, anchor.month, anchor.day - (daysBack - 1));
+    return (from: from.millisecondsSinceEpoch, to: to.millisecondsSinceEpoch);
+  }
+
   static String _fmt(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-'
       '${d.month.toString().padLeft(2, '0')}-'

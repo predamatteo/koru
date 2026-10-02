@@ -876,15 +876,17 @@ class _InterventionsCard extends ConsumerWidget {
                           (respected * 100 / total).round(),
                         ),
                 ),
-                const SizedBox(height: 6),
-                _LegendRow(
-                  color: KoruColors.danger,
-                  label: total == 0
-                      ? '—'
-                      : l10n.statsPercentSkipped(
-                          (skipped * 100 / total).round(),
-                        ),
-                ),
+                // Senza blocchi non c'è una quota "saltati" da mostrare: la
+                // riga rossa resterebbe un pallino con un trattino orfano.
+                if (total > 0) ...[
+                  const SizedBox(height: 6),
+                  _LegendRow(
+                    color: KoruColors.danger,
+                    label: l10n.statsPercentSkipped(
+                      (skipped * 100 / total).round(),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

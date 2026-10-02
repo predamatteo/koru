@@ -116,7 +116,9 @@ class _ProfileCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final appsCount = profile.apps.length;
+    // Solo le relazioni attive: una disattivata resta in tabella (es. per le
+    // sezioni in-app) ma non blocca l'app. Stesso conteggio dell'editor.
+    final appsCount = profile.apps.where((a) => a.isEnabled).length;
     final l10n = AppLocalizations.of(context);
     return Container(
       decoration: BoxDecoration(

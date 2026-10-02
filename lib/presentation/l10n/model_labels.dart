@@ -12,6 +12,7 @@ library;
 import '../../core/constants/day_flags.dart';
 import '../../core/constants/profile_types.dart';
 import '../../data/models/profile_model.dart';
+import '../../data/repositories/preset_repository.dart';
 import '../../domain/entities/achievement.dart';
 import '../../domain/entities/blocked_section.dart';
 import '../../domain/entities/statistics_period.dart';
@@ -178,6 +179,17 @@ extension BlockedSectionL10n on BlockedSection {
   /// "Instagram Storie" — app + sezione, per le liste che mescolano app
   /// diverse e dove il solo nome della sezione sarebbe ambiguo.
   String fullName(AppLocalizations l10n) => '$appLabel ${shortName(l10n)}';
+}
+
+extension KoruPresetL10n on KoruPreset {
+  /// Il titolo nel JSON degli asset è inglese e non traducibile: si mappa per
+  /// `presetId`. Un preset nuovo senza voce qui ricade sul titolo dell'asset.
+  String localizedTitle(AppLocalizations l10n) => switch (presetId) {
+        1 => l10n.presetMindfulMorning,
+        2 => l10n.presetDeepWork,
+        3 => l10n.presetNoScreenEvening,
+        _ => title,
+      };
 }
 
 /// `540` → `09:00`. Orario in 24h a prescindere dalla lingua: Koru mostra

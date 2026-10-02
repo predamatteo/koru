@@ -160,4 +160,35 @@ void main() {
       expect(StatisticsPeriod.maxDaysBack, 6);
     });
   });
+
+  group('previousRangeMs', () {
+    final now = DateTime(2026, 10, 2, 10, 7, 30);
+    int ms(DateTime d) => d.millisecondsSinceEpoch;
+
+    test('today in progress compares the same clock span of yesterday', () {
+      // Il bug: si confrontava con ieri 13:52→24:00 e la mattina mostrava
+      // "-92% rispetto a ieri".
+      final prev = StatisticsPeriod.today.previousRangeMs(now: now);
+      expect(prev.from, ms(DateTime(2026, 10, 1)));
+      expect(prev.to, ms(DateTime(2026, 10, 1, 10, 7, 30)));
+    });
+
+    test('a closed past day compares the whole day before', () {
+      final prev = StatisticsPeriod.today.previousRangeMs(now: now, shiftDays: 1);
+      expect(prev.from, ms(DateTime(2026, 9, 30)));
+      expect(prev.to, ms(DateTime(2026, 10, 1)));
+    });
+
+    test('week in progress compares the same span one week earlier', () {
+      final prev = StatisticsPeriod.week.previousRangeMs(now: now);
+      expect(prev.from, ms(DateTime(2026, 9, 19)));
+      expect(prev.to, ms(DateTime(2026, 9, 25, 10, 7, 30)));
+    });
+
+    test('previous window ends where a closed current window starts', () {
+      final cur = StatisticsPeriod.week.currentRangeMs(now: now, shiftDays: 2);
+      final prev = StatisticsPeriod.week.previousRangeMs(now: now, shiftDays: 2);
+      expect(prev.to, cur.from);
+    });
+  });
 }

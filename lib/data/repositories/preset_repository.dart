@@ -69,9 +69,12 @@ class PresetRepository {
   /// Gli installed apps vengono filtrati: il native restituirà null per
   /// pacchetti non installati e il blocking engine semplicemente non li
   /// matcherà mai.
-  Future<int> apply(KoruPreset preset) async {
+  ///
+  /// [title]: il nome tradotto del preset (lo risolve la UI, `data/` non ha
+  /// accesso alle traduzioni). Assente ⇒ il titolo dell'asset.
+  Future<int> apply(KoruPreset preset, {String? title}) async {
     final id = await _profileRepo.createProfile(
-      title: preset.title,
+      title: title ?? preset.title,
       emoji: preset.emoji,
       colorHex: preset.colorHex,
       dayFlags: preset.dayFlags,

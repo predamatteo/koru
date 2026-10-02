@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/koru_colors.dart';
 import '../../../../data/repositories/preset_repository.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../l10n/model_labels.dart';
 import '../../../providers/preset_provider.dart';
 
 class PresetsPage extends ConsumerStatefulWidget {
@@ -17,8 +18,9 @@ class _PresetsPageState extends ConsumerState<PresetsPage> {
   final _applied = <int>{};
 
   Future<void> _apply(KoruPreset preset) async {
+    final title = preset.localizedTitle(AppLocalizations.of(context));
     setState(() => _applied.add(preset.presetId));
-    await ref.read(presetRepositoryProvider).apply(preset);
+    await ref.read(presetRepositoryProvider).apply(preset, title: title);
   }
 
   @override
@@ -97,12 +99,12 @@ class _PresetCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(preset.title,
+                  Text(preset.localizedTitle(AppLocalizations.of(context)),
                       style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 4),
                   Text(
                     '${_formatTime(iv.fromMinutes)} - ${_formatTime(iv.toMinutes)} · '
-                    '${preset.blockedPackages.length} apps',
+                    '${AppLocalizations.of(context).onboardingPresetAppsCount(preset.blockedPackages.length)}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: KoruColors.textSecondary,
                         ),
