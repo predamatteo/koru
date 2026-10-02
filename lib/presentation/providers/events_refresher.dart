@@ -11,6 +11,7 @@ import '../../platform/service_event_channel.dart';
 import 'app_limits_provider.dart';
 import 'app_list_provider.dart';
 import 'reel_counts_provider.dart';
+import 'screen_time_provider.dart';
 import 'statistics_providers.dart';
 
 void _invalidateStats(Ref ref) {
@@ -37,6 +38,20 @@ void _invalidateStats(Ref ref) {
   // launcherSwipeActions) → re-query `watchAllProfiles` (loop N+1) sprecata ad
   // alta frequenza. Resta invalidato dal pull-to-refresh manuale (global_refresh)
   // e dalle proprie mutazioni Dart.
+}
+
+/// Tempo d'uso (UsageStatsManager): solo sul resume, non sugli eventi di
+/// blocco. Questi provider calcolano la loro finestra "da mezzanotte ad
+/// adesso" quando vengono costruiti e non sono autoDispose: con Koru launcher
+/// (processo vivo per giorni) restavano fermi all'ora della prima apertura e
+/// dopo mezzanotte mostravano il totale di ieri sotto "Oggi". Quelli non
+/// osservati vengono solo marcati stale, quindi il costo è una query per
+/// schermata visibile, al massimo una volta per finestra di throttle.
+void _invalidateUsage(Ref ref) {
+  ref.invalidate(todayUsageMsByPackageProvider);
+  ref.invalidate(periodUsageProvider);
+  ref.invalidate(previousPeriodScreenTimeMsProvider);
+  ref.invalidate(weeklyDailyUsageProvider);
 }
 
 void _invalidateInstalledApps(Ref ref) {
@@ -203,6 +218,7 @@ final appLifecycleInvalidatorProvider = Provider<void>((ref) {
     }
     BlackBox.log('RESUME', '#$resumeCount HANDLED -> invalidate stats + smart refresh installedApps');
     _invalidateStats(ref);
+    _invalidateUsage(ref);
     // Fire-and-forget: il diff-based refresh è async e non deve bloccare
     // il frame di rientro nell'app.
     unawaited(_smartRefreshInstalledApps(ref));
@@ -241,8 +257,14 @@ final packageEventsRefresherProvider = Provider<void>((ref) {
     // coalescere ADDED+REPLACED). Il limit cleanup non beneficia del
     // batching e prima viene rimossa la entry meglio e' (UI fantasma).
     if (event.kind == 'removed') {
+      // Se la lettura dei limiti è fallita `clear` lancia senza scrivere
+      // (vedi AppLimitsNotifier.setLimit): la entry orfana la ripulisce
+      // `_cleanupStaleAppLimits` al prossimo resume.
       unawaited(
-        ref.read(appLimitsProvider.notifier).clear(event.packageName),
+        ref
+            .read(appLimitsProvider.notifier)
+            .clear(event.packageName)
+            .catchError((Object _) {}),
       );
     }
     debounce?.cancel();

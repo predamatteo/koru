@@ -26,9 +26,15 @@ class AppLimitsNotifier extends AsyncNotifier<Map<String, AppLimitConfig>> {
     bool? strict,
     bool? challengeLock,
   }) async {
-    final current = state.valueOrNull ?? {};
+    // `await future`, non `state.valueOrNull ?? {}`: `setAppDailyLimits`
+    // RIMPIAZZA l'intera mappa nativa, quindi partire da `{}` perché la prima
+    // lettura non è ancora arrivata (o è fallita) cancellava tutti gli altri
+    // limiti. Succedeva davvero: PACKAGE_REMOVED chiama `clear` subito dopo un
+    // cold start. Se la lettura è fallita `future` lancia e non si scrive nulla.
+    final current = await future;
     final next = {...current};
     if (minutes <= 0) {
+      if (!current.containsKey(packageName)) return;
       next.remove(packageName);
     } else {
       final existing = current[packageName];
@@ -60,7 +66,8 @@ class AppLimitsNotifier extends AsyncNotifier<Map<String, AppLimitConfig>> {
   /// Aggiorna solo lo strict flag senza toccare i minuti. No-op se il pkg
   /// non ha già un limite.
   Future<void> setStrict(String packageName, bool strict) async {
-    final current = state.valueOrNull ?? {};
+    // Vedi `setLimit`: la mappa va letta per intero prima di riscriverla.
+    final current = await future;
     final existing = current[packageName];
     if (existing == null) return;
     if (existing.strict == strict) return;
