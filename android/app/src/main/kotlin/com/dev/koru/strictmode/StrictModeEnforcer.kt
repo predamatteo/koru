@@ -142,7 +142,13 @@ object StrictModeEnforcer {
     /// e' abbastanza lenta da contare come stall (ora misurato sul thread di
     /// background, non più sul main). La scatola nera registra SOLO le read oltre
     /// questa soglia → segnale pulito.
-    private const val KEYSTORE_SLOW_MS = 5L
+    ///
+    /// Era 5ms: sul Pixel 10 Pro una read normale costa ~25ms, quindi OGNI
+    /// refresh finiva nel log (2071 righe su ~2770 in tre giorni) e il ring
+    /// buffer da 512KB ruotava ogni ~3 giorni, cancellando le tracce che
+    /// servivano a diagnosticare un problema segnalato a una settimana di
+    /// distanza. 200ms isola gli stall veri (osservati fino a 2,3s).
+    private const val KEYSTORE_SLOW_MS = 200L
 
     /// Prime della cache (chiamato da [KoruAccessibilityService.onServiceConnected]):
     /// la prima readMask costosa avviene off-main al connect del service, PRIMA

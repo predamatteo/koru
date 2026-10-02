@@ -256,6 +256,14 @@ class KoruAccessibilityService : AccessibilityService() {
     fun performGoHomeForBlock(forceHome: Boolean = false, blockedPackage: String? = null) {
         val until = System.currentTimeMillis() + 1_500L
         suppressLauncherNavigationUntilMs = until
+        // Ogni uscita forzata lascia una traccia persistente: senza, un'app
+        // "chiusa da sola" non si poteva attribuire né escludere a Koru (il
+        // ramo BACK finiva solo in logcat, che non sopravvive un giorno).
+        BlackBox.log(
+            "EXIT",
+            "${if (forceHome) "HOME" else "BACK"} pkg=${blockedPackage ?: "?"} " +
+                "overlay=${overlayManager?.currentPackageName ?: "-"}",
+        )
 
         // Se forceHome (path HOME diretto, es. tap "Don't open"), cancella
         // qualunque fallback BACK→HOME pending: stiamo gia' facendo HOME,
