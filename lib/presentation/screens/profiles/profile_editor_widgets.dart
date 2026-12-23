@@ -10,6 +10,7 @@ class _AppsCard extends StatelessWidget {
     required this.appsCount,
     required this.onModeChanged,
     required this.onConfigure,
+    required this.onCustomizeOverlay,
   });
 
   final int blockingMode;
@@ -18,6 +19,9 @@ class _AppsCard extends StatelessWidget {
 
   /// `null` ⇒ prima bisogna salvare.
   final VoidCallback? onConfigure;
+
+  /// `null` ⇒ niente da personalizzare, la riga non compare.
+  final VoidCallback? onCustomizeOverlay;
 
   @override
   Widget build(BuildContext context) {
@@ -98,6 +102,15 @@ class _AppsCard extends StatelessWidget {
               ),
             ],
           ),
+          if (onCustomizeOverlay != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: onCustomizeOverlay,
+                icon: const Icon(Icons.brush_outlined, size: 18),
+                label: Text(l10n.overlayDesignerEntry),
+              ),
+            ),
         ],
       ),
     );

@@ -394,6 +394,11 @@
   "inAppContentAppFullyBlocked": "App bloccata del tutto",
   "inAppContentSectionDisabled": "Blocco per sezione disattivato: in questo profilo l'app è bloccata del tutto.",
 
+  "monochromeTitle": "Bianco e nero",
+  "overlayDesignerEntry": "Aspetto della schermata di blocco",
+  "overlayDesignerPickApp": "Per quale app?",
+  "overlayDesignerReset": "Ripristina predefinito",
+  "overlayDesignerActionLoosen": "rendere più facile saltare un blocco acceso",
   "overlayDesignerTitle": "Overlay · {app}",
   "@overlayDesignerTitle": {
     "placeholders": { "app": { "type": "String", "example": "Instagram" } }

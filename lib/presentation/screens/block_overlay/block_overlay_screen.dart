@@ -60,6 +60,10 @@ class _BlockOverlayScreenState extends ConsumerState<BlockOverlayScreen> {
       };
 
   String _subtitle(AppLocalizations l10n) {
+    // Come nell'overlay nativo: il testo scelto dall'utente vince su tutto.
+    if (widget.config.messageSubtitle != null) {
+      return widget.config.messageSubtitle!;
+    }
     if (widget.sectionName != null) return widget.sectionName!;
     if (widget.blockedDomain != null) return widget.blockedDomain!;
     if (widget.profileTitle != null) {

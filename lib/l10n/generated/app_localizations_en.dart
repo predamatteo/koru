@@ -915,6 +915,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Section blocking disabled: the app is fully blocked in this profile.';
 
   @override
+  String get monochromeTitle => 'Monochrome';
+
+  @override
+  String get overlayDesignerEntry => 'Block screen look';
+
+  @override
+  String get overlayDesignerPickApp => 'Which app?';
+
+  @override
+  String get overlayDesignerReset => 'Reset to default';
+
+  @override
+  String get overlayDesignerActionLoosen =>
+      'make an active block easier to skip';
+
+  @override
   String overlayDesignerTitle(String app) {
     return 'Overlay · $app';
   }

@@ -394,6 +394,11 @@
   "inAppContentAppFullyBlocked": "App fully blocked",
   "inAppContentSectionDisabled": "Section blocking disabled: the app is fully blocked in this profile.",
 
+  "monochromeTitle": "Monochrome",
+  "overlayDesignerEntry": "Block screen look",
+  "overlayDesignerPickApp": "Which app?",
+  "overlayDesignerReset": "Reset to default",
+  "overlayDesignerActionLoosen": "make an active block easier to skip",
   "overlayDesignerTitle": "Overlay · {app}",
   "@overlayDesignerTitle": {
     "placeholders": { "app": { "type": "String", "example": "Instagram" } }

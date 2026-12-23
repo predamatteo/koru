@@ -925,6 +925,22 @@ class AppLocalizationsIt extends AppLocalizations {
       'Blocco per sezione disattivato: in questo profilo l\'app è bloccata del tutto.';
 
   @override
+  String get monochromeTitle => 'Bianco e nero';
+
+  @override
+  String get overlayDesignerEntry => 'Aspetto della schermata di blocco';
+
+  @override
+  String get overlayDesignerPickApp => 'Per quale app?';
+
+  @override
+  String get overlayDesignerReset => 'Ripristina predefinito';
+
+  @override
+  String get overlayDesignerActionLoosen =>
+      'rendere più facile saltare un blocco acceso';
+
+  @override
   String overlayDesignerTitle(String app) {
     return 'Overlay · $app';
   }

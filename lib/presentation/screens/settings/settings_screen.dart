@@ -8,9 +8,8 @@ import '../../../core/constants/layout.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/overlay_countdown_provider.dart';
-// Monochrome rimosso dalle Impostazioni: vedi la tile commentata nella sezione
-// Appearance, la classe `_SwitchTile` in fondo al file e il filtro in `app.dart`.
-// import '../../providers/monochrome_provider.dart';
+import '../../providers/monochrome_provider.dart';
+import '../../providers/theme_provider.dart';
 import '../../widgets/koru_pull_to_refresh.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -18,7 +17,6 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // final monochrome = ref.watch(monochromeProvider);
     final l10n = AppLocalizations.of(context);
     final locale = ref.watch(localePreferenceProvider);
     return Scaffold(
@@ -32,37 +30,6 @@ class SettingsScreen extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, kBottomNavClearance),
           children: [
-            // Sezione Appearance rimossa per intero: era rimasta con la sola
-            // tile Font, e anche quella è uscita. Una `_Section` senza figli
-            // disegnerebbe comunque etichetta e scocca vuota, quindi si
-            // commenta il blocco intero — non solo le tile.
-            //
-            // Per ripristinare Font basta questa tile + la rotta
-            // `/settings/font`, che è rimasta registrata in `app_router.dart`
-            // insieme a `font_screen.dart` (il font scelto continua a valere:
-            // qui sparisce solo il modo di cambiarlo).
-            //
-            // Monochrome ha bisogno di quattro pezzi insieme: la tile qui
-            // sotto, la locale + l'import in cima al file, `_SwitchTile` in
-            // fondo e il `ColorFiltered` nel builder di `app.dart`.
-            // _Section(
-            //   label: 'Appearance',
-            //   children: [
-            //     _Tile(
-            //       icon: Icons.palette_outlined,
-            //       title: 'Font',
-            //       onTap: () => context.push('/settings/font'),
-            //     ),
-            //     _SwitchTile(
-            //       icon: Icons.invert_colors_outlined,
-            //       title: 'Monochrome',
-            //       value: monochrome,
-            //       onChanged: (v) =>
-            //           ref.read(monochromeProvider.notifier).setEnabled(v),
-            //     ),
-            //   ],
-            // ),
-            // const SizedBox(height: 24),
             _Section(
               label: l10n.settingsSectionAppearance,
               children: [
@@ -71,6 +38,19 @@ class SettingsScreen extends ConsumerWidget {
                   title: l10n.languageTitle,
                   value: _localeLabel(locale, l10n),
                   onTap: () => context.push('/settings/language'),
+                ),
+                _Tile(
+                  icon: Icons.text_fields_outlined,
+                  title: l10n.fontTitle,
+                  value: ref.watch(fontPreferenceProvider).displayName,
+                  onTap: () => context.push('/settings/font'),
+                ),
+                _SwitchTile(
+                  icon: Icons.invert_colors_outlined,
+                  title: l10n.monochromeTitle,
+                  value: ref.watch(monochromeProvider),
+                  onChanged: (v) =>
+                      ref.read(monochromeProvider.notifier).setEnabled(v),
                 ),
               ],
             ),
@@ -291,53 +271,45 @@ class _Tile extends StatelessWidget {
   }
 }
 
-// Tile con Switch trailing (niente chevron). Commentata insieme alla sua unica
-// call-site (la tile Monochrome): senza call-site l'analyzer la segnalerebbe
-// come `unused_element` e `flutter analyze` uscirebbe non-zero.
-// /// Tile con Switch trailing (niente chevron).
-// class _SwitchTile extends StatelessWidget {
-//   const _SwitchTile({
-//     required this.icon,
-//     required this.title,
-//     required this.value,
-//     required this.onChanged,
-//   });
-//
-//   final IconData icon;
-//   final String title;
-//   final bool value;
-//   final ValueChanged<bool> onChanged;
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return InkWell(
-//       onTap: () => onChanged(!value),
-//       child: Padding(
-//         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-//         child: Row(
-//           children: [
-//             Icon(icon, size: 20, color: KoruColors.primary),
-//             const SizedBox(width: 16),
-//             Expanded(
-//               child: Column(
-//                 crossAxisAlignment: CrossAxisAlignment.start,
-//                 mainAxisSize: MainAxisSize.min,
-//                 children: [
-//                   Text(
-//                     title,
-//                     style: const TextStyle(
-//                       color: KoruColors.textPrimary,
-//                       fontSize: 15,
-//                     ),
-//                   ),
-//                 ],
-//               ),
-//             ),
-//             const SizedBox(width: 12),
-//             Switch(value: value, onChanged: onChanged),
-//           ],
-//         ),
-//       ),
-//     );
-//   }
-// }
+/// Tile con Switch trailing (niente chevron).
+class _SwitchTile extends StatelessWidget {
+  const _SwitchTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: KoruColors.primary),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: KoruColors.textPrimary,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+              Switch(value: value, onChanged: onChanged),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

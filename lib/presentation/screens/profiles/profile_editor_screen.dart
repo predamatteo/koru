@@ -13,7 +13,9 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../providers/wifi_access_provider.dart';
 import '../../l10n/model_labels.dart';
 import '../../providers/achievements_provider.dart';
+import '../../providers/app_list_provider.dart';
 import '../../providers/profile_providers.dart';
+import '../../widgets/app_icon.dart';
 import '../../widgets/koru_pull_to_refresh.dart';
 import '../../widgets/unlock_challenge_dialog.dart';
 
@@ -537,6 +539,37 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     });
   }
 
+  Future<void> _pickAppForOverlay() async {
+    final labels = {
+      for (final a in ref.read(installedAppsProvider).valueOrNull ?? const [])
+        a.packageName: a.label,
+    };
+    final packages = _fullyBlockedPkgs.toList()
+      ..sort((a, b) => (labels[a] ?? a).compareTo(labels[b] ?? b));
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            ListTile(
+              title: Text(AppLocalizations.of(ctx).overlayDesignerPickApp),
+            ),
+            for (final pkg in packages)
+              ListTile(
+                leading: AppIcon(packageName: pkg),
+                title: Text(labels[pkg] ?? pkg),
+                onTap: () => Navigator.of(ctx).pop(pkg),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    context.push('/profiles/${widget.profileId}/overlay/$chosen');
+  }
+
   Future<void> _pickEmoji() async {
     final chosen = await showDialog<String>(
       context: context,
@@ -758,6 +791,15 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
               onConfigure: widget.isNew || _modeChanged
                   ? null
                   : () => context.push('/profiles/${widget.profileId}/apps'),
+              // Solo in blocklist: in allowlist le app bloccate non hanno una
+              // riga nel profilo su cui salvare l'aspetto.
+              onCustomizeOverlay:
+                  widget.isNew ||
+                      _modeChanged ||
+                      _blockingMode == BlockingMode.allowlist ||
+                      _fullyBlockedPkgs.isEmpty
+                  ? null
+                  : _pickAppForOverlay,
             ),
             if (widget.isNew || _modeChanged)
               Padding(

@@ -1,23 +1,22 @@
-import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/koru_colors.dart';
-import '../../../../core/di/providers.dart';
-import '../../../../data/database/app_database.dart';
 import '../../../../domain/entities/overlay_config.dart';
 import '../../../../platform/blocking_channel.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../providers/achievements_provider.dart';
 import '../../../providers/app_list_provider.dart';
 import '../../../providers/overlay_countdown_provider.dart';
+import '../../../providers/profile_providers.dart';
 import '../../../widgets/koru_pull_to_refresh.dart';
+import '../../../widgets/unlock_challenge_dialog.dart';
 import '../../block_overlay/block_overlay_screen.dart';
 import '../../block_overlay/overlay_config_style.dart';
 
 /// Designer dell'overlay per-app-per-profilo. Permette di scegliere colore
-/// sfondo, messaggio, durata countdown, shake, bypass dopo countdown.
+/// sfondo, messaggio, durata countdown, bypass dopo countdown.
 /// Mostra anche un'anteprima live del BlockOverlayScreen.
 class OverlayDesignerScreen extends ConsumerStatefulWidget {
   const OverlayDesignerScreen({
@@ -47,29 +46,49 @@ class _OverlayDesignerScreenState extends ConsumerState<OverlayDesignerScreen> {
   OverlayConfig _config = OverlayConfig.defaults;
   final _titleController = TextEditingController();
   final _subtitleController = TextEditingController();
-  bool _loaded = false;
+
+  /// Config salvata e stato del profilo: dicono se il salvataggio allenta un
+  /// blocco acceso.
+  OverlayConfig _saved = OverlayConfig.defaults;
+  bool _profileEnabled = false;
 
   Future<void> _hydrate() async {
-    if (_loaded) return;
-    final db = ref.read(appDatabaseProvider);
-    final existing =
-        await (db.select(db.appProfileRelations)
-              ..where(
-                (r) =>
-                    r.profileId.equals(widget.profileId) &
-                    r.packageName.equals(widget.packageName),
-              )
-              ..limit(1))
-            .getSingleOrNull();
     if (!mounted) return;
+    final profile = await ref.refresh(
+      profileByIdProvider(widget.profileId).future,
+    );
+    if (!mounted) return;
+    final relation = profile?.apps
+        .where((a) => a.packageName == widget.packageName)
+        .firstOrNull;
     setState(() {
-      _loaded = true;
-      if (existing != null) {
-        _config = OverlayConfig.fromJsonString(existing.overlayConfigJson);
-      }
-      _titleController.text = _config.messageTitle ?? '';
-      _subtitleController.text = _config.messageSubtitle ?? '';
+      _profileEnabled = profile?.isEnabled ?? false;
+      _saved = OverlayConfig.fromJsonString(relation?.overlayConfigJson);
+      _show(_saved);
     });
+  }
+
+  void _show(OverlayConfig config) {
+    _config = config;
+    _titleController.text = config.messageTitle ?? '';
+    _subtitleController.text = config.messageSubtitle ?? '';
+  }
+
+  /// La config con i testi presi dai campi: è quella che si vede in anteprima
+  /// e quella che si salva.
+  OverlayConfig get _edited {
+    String? text(TextEditingController c) =>
+        c.text.trim().isEmpty ? null : c.text.trim();
+    return _config.withMessages(
+      title: text(_titleController),
+      subtitle: text(_subtitleController),
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_hydrate);
   }
 
   @override
@@ -80,49 +99,30 @@ class _OverlayDesignerScreenState extends ConsumerState<OverlayDesignerScreen> {
   }
 
   Future<void> _save() async {
-    final updated = _config.copyWith(
-      messageTitle: _titleController.text.trim().isEmpty
-          ? null
-          : _titleController.text.trim(),
-      messageSubtitle: _subtitleController.text.trim().isEmpty
-          ? null
-          : _subtitleController.text.trim(),
-    );
-
-    final db = ref.read(appDatabaseProvider);
-    final json = updated.toJsonString();
-    final existing =
-        await (db.select(db.appProfileRelations)
-              ..where(
-                (r) =>
-                    r.profileId.equals(widget.profileId) &
-                    r.packageName.equals(widget.packageName),
-              )
-              ..limit(1))
-            .getSingleOrNull();
-    if (existing == null) {
-      await db
-          .into(db.appProfileRelations)
-          .insert(
-            AppProfileRelationsCompanion.insert(
-              profileId: widget.profileId,
-              packageName: widget.packageName,
-              isEnabled: const Value(false),
-              overlayConfigJson: Value(json),
-            ),
-          );
-    } else {
-      await (db.update(db.appProfileRelations)
-            ..where((r) => r.id.equals(existing.id)))
-          .write(AppProfileRelationsCompanion(overlayConfigJson: Value(json)));
+    final next = _edited;
+    if (_profileEnabled && _saved.isWeakenedBy(next)) {
+      final granted = await requireUnlockChallenge(
+        context,
+        ref,
+        action: AppLocalizations.of(context).overlayDesignerActionLoosen,
+      );
+      if (!granted || !mounted) return;
     }
+    await ref
+        .read(profileRepositoryProvider)
+        .setOverlayConfig(
+          widget.profileId,
+          widget.packageName,
+          next.toJsonString() == OverlayConfig.defaults.toJsonString()
+              ? null
+              : next,
+        );
     await ref.read(achievementEvaluationProvider.notifier).trigger();
     if (mounted) context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_loaded) _hydrate();
     final apps =
         ref.watch(installedAppsProvider).valueOrNull ??
         const <InstalledAppInfo>[];
@@ -155,7 +155,7 @@ class _OverlayDesignerScreenState extends ConsumerState<OverlayDesignerScreen> {
                   child: BlockOverlayScreen(
                     packageName: widget.packageName,
                     appLabel: app.label,
-                    config: _config,
+                    config: _edited,
                   ),
                 ),
               ),
@@ -200,6 +200,7 @@ class _OverlayDesignerScreenState extends ConsumerState<OverlayDesignerScreen> {
             const SizedBox(height: 8),
             TextField(
               controller: _titleController,
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: l10n.overlayDesignerTitleField,
               ),
@@ -207,6 +208,7 @@ class _OverlayDesignerScreenState extends ConsumerState<OverlayDesignerScreen> {
             const SizedBox(height: 8),
             TextField(
               controller: _subtitleController,
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: l10n.overlayDesignerSubtitleField,
               ),
@@ -237,6 +239,11 @@ class _OverlayDesignerScreenState extends ConsumerState<OverlayDesignerScreen> {
               ),
               title: Text(l10n.overlayDesignerAllowOpen),
               subtitle: Text(l10n.overlayDesignerAllowOpenSubtitle),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: () => setState(() => _show(OverlayConfig.defaults)),
+              child: Text(l10n.overlayDesignerReset),
             ),
           ],
         ),
