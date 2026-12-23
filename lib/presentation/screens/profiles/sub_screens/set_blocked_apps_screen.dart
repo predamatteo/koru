@@ -91,19 +91,11 @@ class _SetBlockedAppsScreenState extends ConsumerState<SetBlockedAppsScreen> {
     });
   }
 
-  /// True se salvare questa selezione lascia l'utente **meno** protetto di
-  /// com'era entrando.
-  ///
-  /// Il verso dipende dalla modalità del profilo, ed è facile sbagliarlo:
-  /// in *blocklist* le app selezionate sono quelle bloccate, quindi togliere
-  /// app allenta; in *allowlist* sono quelle permesse, quindi è **aggiungerle**
-  /// che allenta. Su un profilo spento non c'è niente da allentare.
-  bool _weakensProtection() {
-    if (!_profileEnabled) return false;
-    return _blockingMode == BlockingMode.allowlist
-        ? _selected.difference(_initialSelection).isNotEmpty
-        : _initialSelection.difference(_selected).isNotEmpty;
-  }
+  /// Salvare questa selezione lascia l'utente meno protetto di com'era
+  /// entrando? Su un profilo spento non c'è niente da allentare.
+  bool _weakensProtection() =>
+      _profileEnabled &&
+      ProfileAppList.isWeakening(_blockingMode, _initialSelection, _selected);
 
   Future<void> _save() async {
     // Prima di `_hydrate` selezione e stato del profilo sono ancora vuoti:
@@ -211,7 +203,11 @@ class _SetBlockedAppsScreenState extends ConsumerState<SetBlockedAppsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.blockedAppsSelectApps),
+        title: Text(
+          _blockingMode == BlockingMode.allowlist
+              ? l10n.allowedAppsSelectApps
+              : l10n.blockedAppsSelectApps,
+        ),
         actions: [
           TextButton(
             onPressed: _loaded ? _save : null,

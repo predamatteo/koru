@@ -34,6 +34,40 @@ void main() {
       await db.close();
     });
 
+    group('pausa', () {
+      test('si imposta, si toglie e avvisa il nativo', () async {
+        final id = await repo.createProfile(title: 'Sera');
+        final until = DateTime(2030);
+        await repo.setPausedUntil(id, until);
+        expect(
+          (await db.getProfileById(id))!.pausedUntil,
+          until.millisecondsSinceEpoch,
+        );
+        await repo.setPausedUntil(id, null);
+        expect((await db.getProfileById(id))!.pausedUntil, 0);
+        verify(() => channel.notifyProfileChanged(id)).called(3);
+      });
+
+      test('riaccendere il profilo la chiude', () async {
+        final id = await repo.createProfile(title: 'Sera');
+        await repo.setPausedUntil(id, DateTime(2030));
+        await repo.toggleProfile(id, true);
+        expect((await db.getProfileById(id))!.pausedUntil, 0);
+      });
+    });
+
+    group('allowlist', () {
+      test('le app permesse non si portano dietro sezioni bloccate', () async {
+        final id = await repo.createProfile(
+          title: 'Solo queste',
+          blockingMode: BlockingMode.allowlist,
+        );
+        await repo.setAppsForProfile(id, ['com.instagram.android']);
+        final apps = await db.getAppsForProfile(id);
+        expect(apps.single.blockedSectionsJson, isNull);
+      });
+    });
+
     group('skipAllowance', () {
       test('un profilo nasce senza tetto agli skip', () async {
         final id = await repo.createProfile(title: 'Sera');

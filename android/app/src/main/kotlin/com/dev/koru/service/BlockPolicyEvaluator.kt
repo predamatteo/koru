@@ -104,12 +104,18 @@ data class BlockQuery(
     val currentWifiSsid: String?,
     val websiteScopeDomain: String? = null,
     val sectionWireId: String? = null,
+    /** Un'allowlist può bloccare questo package? Vedi [AllowlistScope]. */
+    val allowlistCanBlock: (packageName: String) -> Boolean = { true },
 )
 
 object BlockPolicyEvaluator {
 
     /** Bit `PROFILE_TYPE_TIME`, allineato a [KoruAccessibilityService.PROFILE_TYPE_TIME]. */
     private const val PROFILE_TYPE_TIME = 1
+
+    /** `profiles.blocking_mode`: 0 = blocca le app in lista, 1 = blocca le altre. */
+    const val MODE_BLOCKLIST = 0
+    const val MODE_ALLOWLIST = 1
 
     /**
      * Un profilo è "attivo ORA"? Reference di correttezza liftata dal path
@@ -272,7 +278,9 @@ object BlockPolicyEvaluator {
                 val apps = q.profileApps[profile.id] ?: continue
                 val relation = apps.firstOrNull { it.packageName == q.packageName } ?: continue
                 // App bloccata interamente ⇒ la gestisce il path APP, non qui.
-                if (relation.isEnabled) continue
+                // In allowlist "enabled" vuol dire PERMESSA: le sue sezioni si
+                // valutano eccome ("solo Instagram, ma senza Reels").
+                if (relation.isEnabled && profile.blockingMode == MODE_BLOCKLIST) continue
                 val json = relation.blockedSectionsJson ?: continue
                 if (!json.contains(sectionWireId)) continue
                 // CR-07: bypass scoped alla sezione. Senza questo guard un
@@ -337,13 +345,26 @@ object BlockPolicyEvaluator {
      * severo) e perché la semantica blocklist/allowlist non va riscritta due
      * volte.
      */
-    private fun blocksApp(q: BlockQuery, profile: NativeProfile): Boolean {
-        val enabledApps = (q.profileApps[profile.id] ?: emptyList())
-            .filter { it.isEnabled }
-            .map { it.packageName }
+    private fun blocksApp(q: BlockQuery, profile: NativeProfile): Boolean =
+        targetsApp(profile, q.profileApps[profile.id].orEmpty(), q.packageName, q.allowlistCanBlock)
+
+    /**
+     * [packageName] è fra le app che [profile] blocca QUANDO è attivo? Non dice
+     * se lo è ora: serve anche a chi pianifica il prossimo confine orario.
+     */
+    fun targetsApp(
+        profile: NativeProfile,
+        apps: List<NativeAppRelation>,
+        packageName: String,
+        allowlistCanBlock: (String) -> Boolean,
+    ): Boolean {
+        val listed = apps.any { it.isEnabled && it.packageName == packageName }
         return when (profile.blockingMode) {
-            0 -> enabledApps.contains(q.packageName)
-            1 -> enabledApps.isNotEmpty() && !enabledApps.contains(q.packageName)
+            MODE_BLOCKLIST -> listed
+            // Lista vuota ⇒ non blocca nulla: un profilo appena creato non deve
+            // chiudere l'intero telefono.
+            MODE_ALLOWLIST ->
+                !listed && apps.any { it.isEnabled } && allowlistCanBlock(packageName)
             else -> false
         }
     }

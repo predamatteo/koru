@@ -258,6 +258,59 @@
   "@profilesAppsBlocked": {
     "placeholders": { "count": { "type": "int" } }
   },
+  "profilesAppsAllowed": "{count, plural, =0{Nessuna app scelta} =1{Solo 1 app consentita} other{Solo {count} app consentite}}",
+  "@profilesAppsAllowed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profilesPause": "Pausa",
+  "profilesResume": "Riprendi",
+  "profilesPausedUntil": "In pausa fino alle {time}",
+  "@profilesPausedUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "profilesPauseTitle": "Per quanto tempo?",
+  "profilesPauseBody": "Il profilo si riattiva da solo allo scadere.",
+  "profilesPauseMinutes": "{count} minuti",
+  "@profilesPauseMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profilesPauseHours": "{count, plural, =1{1 ora} other{{count} ore}}",
+  "@profilesPauseHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profilesPauseRestOfDay": "Per il resto della giornata",
+  "profilesActionPause": "mettere in pausa «{title}»",
+  "@profilesActionPause": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "profileEditorSectionApps": "App",
+  "profileEditorModeBlock": "Blocca queste",
+  "profileEditorModeAllow": "Solo queste",
+  "profileEditorModeBlockHint": "Le app che scegli sono bloccate mentre il profilo è attivo.",
+  "profileEditorModeAllowHint": "Tutte le altre app sono bloccate mentre il profilo è attivo. Telefono, sveglie, tastiera e Impostazioni restano sempre disponibili. Senza nessuna app scelta non blocca nulla.",
+  "profileEditorModeChanged": "Salva per scegliere le app: l'elenco precedente verrà svuotato.",
+  "profileEditorActionChangeMode": "cambiare cosa blocca un profilo acceso",
+  "allowedAppsSelectApps": "App consentite",
   "profilesActionTurnOff": "spegnere «{title}»",
   "@profilesActionTurnOff": {
     "placeholders": { "title": { "type": "String", "example": "Lavoro profondo" } }
@@ -282,7 +335,6 @@
   "profileEditorAddTimeSlot": "Aggiungi fascia oraria",
   "profileEditorAllDayTitle": "Tutto il giorno",
   "profileEditorAllDaySubtitle": "Attivo 24 ore su 24, 00:00 → 00:00",
-  "profileEditorSectionBlockedApps": "App bloccate",
   "profileEditorAppsSelected": "App selezionate",
   "profileEditorConfigure": "Configura",
   "profileEditorSaveFirst": "Salva prima il profilo per scegliere le app.",

@@ -605,6 +605,88 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String profilesAppsAllowed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Only $count apps allowed',
+      one: 'Only 1 app allowed',
+      zero: 'No apps chosen yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profilesPause => 'Pause';
+
+  @override
+  String get profilesResume => 'Resume';
+
+  @override
+  String profilesPausedUntil(String time) {
+    return 'Paused until $time';
+  }
+
+  @override
+  String get profilesPauseTitle => 'Pause for how long?';
+
+  @override
+  String get profilesPauseBody =>
+      'The profile turns itself back on when the time is up.';
+
+  @override
+  String profilesPauseMinutes(int count) {
+    return '$count minutes';
+  }
+
+  @override
+  String profilesPauseHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profilesPauseRestOfDay => 'For the rest of today';
+
+  @override
+  String profilesActionPause(String title) {
+    return 'pause «$title»';
+  }
+
+  @override
+  String get profileEditorSectionApps => 'Apps';
+
+  @override
+  String get profileEditorModeBlock => 'Block these';
+
+  @override
+  String get profileEditorModeAllow => 'Allow only these';
+
+  @override
+  String get profileEditorModeBlockHint =>
+      'The apps you choose are blocked while the profile is active.';
+
+  @override
+  String get profileEditorModeAllowHint =>
+      'Every other app is blocked while the profile is active. Phone, alarms, keyboard and Settings always stay available. With no app chosen, nothing is blocked.';
+
+  @override
+  String get profileEditorModeChanged =>
+      'Save to choose the apps: the previous list will be cleared.';
+
+  @override
+  String get profileEditorActionChangeMode =>
+      'change what an active profile blocks';
+
+  @override
+  String get allowedAppsSelectApps => 'Allowed apps';
+
+  @override
   String profilesActionTurnOff(String title) {
     return 'turn off «$title»';
   }
@@ -660,9 +742,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profileEditorAllDaySubtitle =>
       'Active around the clock, 00:00 → 00:00';
-
-  @override
-  String get profileEditorSectionBlockedApps => 'Blocked apps';
 
   @override
   String get profileEditorAppsSelected => 'Apps selected';

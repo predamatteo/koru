@@ -1136,6 +1136,114 @@ abstract class AppLocalizations {
   /// **'{count} apps blocked'**
   String profilesAppsBlocked(int count);
 
+  /// No description provided for @profilesAppsAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No apps chosen yet} =1{Only 1 app allowed} other{Only {count} apps allowed}}'**
+  String profilesAppsAllowed(int count);
+
+  /// No description provided for @profilesPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get profilesPause;
+
+  /// No description provided for @profilesResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get profilesResume;
+
+  /// No description provided for @profilesPausedUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused until {time}'**
+  String profilesPausedUntil(String time);
+
+  /// No description provided for @profilesPauseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause for how long?'**
+  String get profilesPauseTitle;
+
+  /// No description provided for @profilesPauseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The profile turns itself back on when the time is up.'**
+  String get profilesPauseBody;
+
+  /// No description provided for @profilesPauseMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} minutes'**
+  String profilesPauseMinutes(int count);
+
+  /// No description provided for @profilesPauseHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String profilesPauseHours(int count);
+
+  /// No description provided for @profilesPauseRestOfDay.
+  ///
+  /// In en, this message translates to:
+  /// **'For the rest of today'**
+  String get profilesPauseRestOfDay;
+
+  /// No description provided for @profilesActionPause.
+  ///
+  /// In en, this message translates to:
+  /// **'pause «{title}»'**
+  String profilesActionPause(String title);
+
+  /// No description provided for @profileEditorSectionApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps'**
+  String get profileEditorSectionApps;
+
+  /// No description provided for @profileEditorModeBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block these'**
+  String get profileEditorModeBlock;
+
+  /// No description provided for @profileEditorModeAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow only these'**
+  String get profileEditorModeAllow;
+
+  /// No description provided for @profileEditorModeBlockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The apps you choose are blocked while the profile is active.'**
+  String get profileEditorModeBlockHint;
+
+  /// No description provided for @profileEditorModeAllowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every other app is blocked while the profile is active. Phone, alarms, keyboard and Settings always stay available. With no app chosen, nothing is blocked.'**
+  String get profileEditorModeAllowHint;
+
+  /// No description provided for @profileEditorModeChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to choose the apps: the previous list will be cleared.'**
+  String get profileEditorModeChanged;
+
+  /// No description provided for @profileEditorActionChangeMode.
+  ///
+  /// In en, this message translates to:
+  /// **'change what an active profile blocks'**
+  String get profileEditorActionChangeMode;
+
+  /// No description provided for @allowedAppsSelectApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed apps'**
+  String get allowedAppsSelectApps;
+
   /// No description provided for @profilesActionTurnOff.
   ///
   /// In en, this message translates to:
@@ -1237,12 +1345,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Active around the clock, 00:00 → 00:00'**
   String get profileEditorAllDaySubtitle;
-
-  /// No description provided for @profileEditorSectionBlockedApps.
-  ///
-  /// In en, this message translates to:
-  /// **'Blocked apps'**
-  String get profileEditorSectionBlockedApps;
 
   /// No description provided for @profileEditorAppsSelected.
   ///

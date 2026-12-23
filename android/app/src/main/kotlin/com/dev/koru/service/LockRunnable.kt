@@ -323,6 +323,7 @@ class LockRunnable(
             // fuori scope qui).
             websiteScopeDomain = null,
             sectionWireId = null,
+            allowlistCanBlock = { AllowlistScope.canBlock(context, it) },
         )
         val decision = BlockPolicyEvaluator.evaluate(query)
 

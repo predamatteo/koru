@@ -50,6 +50,22 @@ abstract class SkipAllowance {
   static int _rank(int value) => value < 0 ? 1 << 30 : value;
 }
 
+/// L'elenco di app di un profilo, visto dal lato della protezione.
+abstract class ProfileAppList {
+  /// Passare da [from] a [to] lascia l'utente MENO protetto? Solo questa
+  /// direzione passa dalla sfida.
+  ///
+  /// In blocklist l'elenco è ciò che è bloccato: togliere allenta. In allowlist
+  /// è ciò che è permesso: AGGIUNGERE allenta. Con un'eccezione ai bordi: vuota,
+  /// un'allowlist non blocca nulla, quindi svuotarla è l'allentamento massimo e
+  /// riempirla da zero è un rafforzamento.
+  static bool isWeakening(int mode, Set<String> from, Set<String> to) {
+    if (mode != BlockingMode.allowlist) return from.difference(to).isNotEmpty;
+    if (from.isEmpty) return false;
+    return to.isEmpty || to.difference(from).isNotEmpty;
+  }
+}
+
 /// Valori speciali di [Profile.pausedUntil].
 abstract class PausedUntil {
   static const int notPaused = 0;

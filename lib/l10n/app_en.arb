@@ -258,6 +258,59 @@
   "@profilesAppsBlocked": {
     "placeholders": { "count": { "type": "int" } }
   },
+  "profilesAppsAllowed": "{count, plural, =0{No apps chosen yet} =1{Only 1 app allowed} other{Only {count} apps allowed}}",
+  "@profilesAppsAllowed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profilesPause": "Pause",
+  "profilesResume": "Resume",
+  "profilesPausedUntil": "Paused until {time}",
+  "@profilesPausedUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "profilesPauseTitle": "Pause for how long?",
+  "profilesPauseBody": "The profile turns itself back on when the time is up.",
+  "profilesPauseMinutes": "{count} minutes",
+  "@profilesPauseMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profilesPauseHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@profilesPauseHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profilesPauseRestOfDay": "For the rest of today",
+  "profilesActionPause": "pause «{title}»",
+  "@profilesActionPause": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "profileEditorSectionApps": "Apps",
+  "profileEditorModeBlock": "Block these",
+  "profileEditorModeAllow": "Allow only these",
+  "profileEditorModeBlockHint": "The apps you choose are blocked while the profile is active.",
+  "profileEditorModeAllowHint": "Every other app is blocked while the profile is active. Phone, alarms, keyboard and Settings always stay available. With no app chosen, nothing is blocked.",
+  "profileEditorModeChanged": "Save to choose the apps: the previous list will be cleared.",
+  "profileEditorActionChangeMode": "change what an active profile blocks",
+  "allowedAppsSelectApps": "Allowed apps",
   "profilesActionTurnOff": "turn off «{title}»",
   "@profilesActionTurnOff": {
     "placeholders": { "title": { "type": "String", "example": "Deep work" } }
@@ -282,7 +335,6 @@
   "profileEditorAddTimeSlot": "Add time slot",
   "profileEditorAllDayTitle": "All day",
   "profileEditorAllDaySubtitle": "Active around the clock, 00:00 → 00:00",
-  "profileEditorSectionBlockedApps": "Blocked apps",
   "profileEditorAppsSelected": "Apps selected",
   "profileEditorConfigure": "Configure",
   "profileEditorSaveFirst": "Save the profile first to pick apps.",

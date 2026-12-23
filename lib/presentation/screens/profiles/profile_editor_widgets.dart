@@ -3,6 +3,107 @@ part of 'profile_editor_screen.dart';
 // Pezzi grafici dell'editor: qui solo presentazione, lo stato e le scritture
 // restano in `_ProfileEditorScreenState`.
 
+/// Modalità (blocca queste / solo queste) e numero di app in elenco.
+class _AppsCard extends StatelessWidget {
+  const _AppsCard({
+    required this.blockingMode,
+    required this.appsCount,
+    required this.onModeChanged,
+    required this.onConfigure,
+  });
+
+  final int blockingMode;
+  final int appsCount;
+  final ValueChanged<int> onModeChanged;
+
+  /// `null` ⇒ prima bisogna salvare.
+  final VoidCallback? onConfigure;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final allow = blockingMode == BlockingMode.allowlist;
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SegmentedButton<int>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(
+                value: BlockingMode.blocklist,
+                label: Text(l10n.profileEditorModeBlock),
+              ),
+              ButtonSegment(
+                value: BlockingMode.allowlist,
+                label: Text(l10n.profileEditorModeAllow),
+              ),
+            ],
+            selected: {blockingMode},
+            onSelectionChanged: (s) => onModeChanged(s.first),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            allow
+                ? l10n.profileEditorModeAllowHint
+                : l10n.profileEditorModeBlockHint,
+            style: const TextStyle(
+              color: KoruColors.textSecondary,
+              fontSize: 13,
+              height: 1.3,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: allow
+                      ? KoruColors.primary.withAlpha(40)
+                      : KoruColors.dangerContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '$appsCount',
+                  style: TextStyle(
+                    color: allow ? KoruColors.primary : KoruColors.danger,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  l10n.profileEditorAppsSelected,
+                  style: const TextStyle(
+                    color: KoruColors.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: KoruColors.primary,
+                ),
+                onPressed: onConfigure,
+                child: Text(
+                  l10n.profileEditorConfigure,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Selettore del budget di skip. Chip discrete invece di uno slider: i valori
 /// sono pochi e non sono equivalenti fra loro — "nessuno" e "illimitati" sono
 /// due modi di bloccare, non due estremi di una scala continua, e su uno
