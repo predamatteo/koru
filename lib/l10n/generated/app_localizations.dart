@@ -1382,6 +1382,60 @@ abstract class AppLocalizations {
   /// **'Blocked domains'**
   String get profileEditorBlockedDomains;
 
+  /// No description provided for @profileEditorSectionExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'While it\'s active'**
+  String get profileEditorSectionExtras;
+
+  /// No description provided for @profileEditorMuteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute blocked apps'**
+  String get profileEditorMuteTitle;
+
+  /// No description provided for @profileEditorMuteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Their notifications are dismissed. Calls, alarms and navigation always get through.'**
+  String get profileEditorMuteSubtitle;
+
+  /// No description provided for @profileEditorMuteNeedsAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Koru needs access to notifications to do this.'**
+  String get profileEditorMuteNeedsAccess;
+
+  /// No description provided for @profileEditorAdultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block adult sites'**
+  String get profileEditorAdultTitle;
+
+  /// No description provided for @profileEditorAdultSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The best-known sites, in the browsers Koru can read.'**
+  String get profileEditorAdultSubtitle;
+
+  /// No description provided for @profileEditorBrowsersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block unsupported browsers'**
+  String get profileEditorBrowsersTitle;
+
+  /// No description provided for @profileEditorBrowsersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browsers whose address Koru can\'t read, where website blocking wouldn\'t work.'**
+  String get profileEditorBrowsersSubtitle;
+
+  /// No description provided for @profileEditorActionDropExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'remove a rule from an active profile'**
+  String get profileEditorActionDropExtras;
+
   /// No description provided for @profileEditorSectionSkips.
   ///
   /// In en, this message translates to:

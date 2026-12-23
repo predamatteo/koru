@@ -66,6 +66,38 @@ abstract class ProfileAppList {
   }
 }
 
+/// Le regole a interruttore di un profilo, oltre ad app e siti.
+class ProfileExtras {
+  const ProfileExtras({
+    this.muteNotifications = false,
+    this.blockAdultSites = false,
+    this.blockUnsupportedBrowsers = false,
+  });
+
+  static const none = ProfileExtras();
+
+  final bool muteNotifications;
+  final bool blockAdultSites;
+  final bool blockUnsupportedBrowsers;
+
+  /// Passare a [next] spegne almeno una regola?
+  bool isWeakenedBy(ProfileExtras next) =>
+      (muteNotifications && !next.muteNotifications) ||
+      (blockAdultSites && !next.blockAdultSites) ||
+      (blockUnsupportedBrowsers && !next.blockUnsupportedBrowsers);
+
+  ProfileExtras copyWith({
+    bool? muteNotifications,
+    bool? blockAdultSites,
+    bool? blockUnsupportedBrowsers,
+  }) => ProfileExtras(
+    muteNotifications: muteNotifications ?? this.muteNotifications,
+    blockAdultSites: blockAdultSites ?? this.blockAdultSites,
+    blockUnsupportedBrowsers:
+        blockUnsupportedBrowsers ?? this.blockUnsupportedBrowsers,
+  );
+}
+
 /// Valori speciali di [Profile.pausedUntil].
 abstract class PausedUntil {
   static const int notPaused = 0;

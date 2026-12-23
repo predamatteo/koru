@@ -5,6 +5,7 @@ import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import java.util.concurrent.Executors
 
 /**
  * Listener delle notifiche di sistema. Quando l'utente ha configurato
@@ -47,10 +48,33 @@ class KoruNotificationListenerService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
         val pkg = sbn.packageName ?: return
-        val store = NotificationFilterStore
-        if (!store.isSilenced(applicationContext, pkg)) return
+        if (NotificationFilterStore.isSilenced(applicationContext, pkg)) {
+            dismiss(sbn.key, pkg)
+            return
+        }
+        // Le notifiche persistenti (musica, download) non sono interruzioni, e
+        // comunque Android non lascia toglierle.
+        if (sbn.isOngoing || pkg == packageName) return
+        val category = sbn.notification?.category
+        worker.execute {
+            if (ProfileNotificationGate.shouldSilence(applicationContext, pkg, category)) {
+                dismiss(sbn.key, pkg)
+            }
+        }
+    }
+
+    /// Il gate dei profili legge il DB: non sul main thread, che è lo stesso
+    /// della UI e del motore di blocco.
+    private val worker = Executors.newSingleThreadExecutor()
+
+    override fun onDestroy() {
+        worker.shutdown()
+        super.onDestroy()
+    }
+
+    private fun dismiss(key: String, pkg: String) {
         try {
-            cancelNotification(sbn.key)
+            cancelNotification(key)
             Log.d(TAG, "Silenced notification from $pkg")
         } catch (e: Exception) {
             Log.w(TAG, "Failed to cancel notification: ${e.message}")

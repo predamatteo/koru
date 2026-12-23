@@ -87,7 +87,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -161,6 +161,13 @@ class AppDatabase extends _$AppDatabase {
             for (final t in _v7UserDataTables) {
               await _dropIfEmpty(t);
             }
+          }
+          if (from < 8 && to >= 8) {
+            // v8: `block_notifications` diventa una regola vera. Finora era
+            // `true` ovunque per default e non faceva nulla: senza questo
+            // azzeramento ogni profilo esistente comincerebbe a mangiarsi le
+            // notifiche senza che nessuno l'abbia chiesto.
+            await customStatement('UPDATE profiles SET block_notifications = 0');
           }
         },
       );

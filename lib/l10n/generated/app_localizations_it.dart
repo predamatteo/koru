@@ -772,6 +772,38 @@ class AppLocalizationsIt extends AppLocalizations {
   String get profileEditorBlockedDomains => 'Domini bloccati';
 
   @override
+  String get profileEditorSectionExtras => 'Mentre è attivo';
+
+  @override
+  String get profileEditorMuteTitle => 'Silenzia le app bloccate';
+
+  @override
+  String get profileEditorMuteSubtitle =>
+      'Le loro notifiche vengono tolte. Chiamate, sveglie e navigazione passano sempre.';
+
+  @override
+  String get profileEditorMuteNeedsAccess =>
+      'Per farlo Koru ha bisogno dell\'accesso alle notifiche.';
+
+  @override
+  String get profileEditorAdultTitle => 'Blocca i siti per adulti';
+
+  @override
+  String get profileEditorAdultSubtitle =>
+      'I siti più noti, nei browser che Koru sa leggere.';
+
+  @override
+  String get profileEditorBrowsersTitle => 'Blocca i browser non supportati';
+
+  @override
+  String get profileEditorBrowsersSubtitle =>
+      'Quelli di cui Koru non sa leggere l\'indirizzo, dove il blocco dei siti non funzionerebbe.';
+
+  @override
+  String get profileEditorActionDropExtras =>
+      'togliere una regola a un profilo acceso';
+
+  @override
   String get profileEditorSectionSkips => 'Skip consentiti';
 
   @override
