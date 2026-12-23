@@ -22,6 +22,7 @@ import com.dev.koru.channels.PermissionMethodChannel
 import com.dev.koru.channels.ProfileMethodChannel
 import com.dev.koru.channels.ServiceEventChannel
 import com.dev.koru.db.NativeAppRelation
+import com.dev.koru.db.NativeDatabase
 import com.dev.koru.db.NativeProfile
 import com.dev.koru.overlay.BlockReason
 import com.dev.koru.overlay.OverlayConfig
@@ -45,6 +46,34 @@ class LockForegroundService : Service() {
 
         @Volatile
         private var currentLockRunnable: LockRunnable? = null
+
+        /// Avvia il service di backup se c'è qualcosa da far rispettare (un cap o
+        /// un profilo acceso). Chiamata all'apertura dell'app E a ogni modifica
+        /// di profili o limiti: senza la seconda, il primo profilo creato
+        /// restava senza rete di sicurezza fino al riavvio di Koru.
+        fun ensureStarted(context: Context) {
+            if (isRunning) return
+            val app = context.applicationContext
+            Thread {
+                val needed = AppUsageLimitsStore.read(app).isNotEmpty() || try {
+                    NativeDatabase.getEnabledProfiles(app).isNotEmpty()
+                } catch (_: Exception) {
+                    false
+                }
+                if (needed) Handler(Looper.getMainLooper()).post { start(app) }
+            }.start()
+        }
+
+        private fun start(app: Context) {
+            if (isRunning) return
+            try {
+                app.startForegroundService(
+                    Intent(app, LockForegroundService::class.java).setAction(ACTION_START),
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Avvio del service di backup fallito", e)
+            }
+        }
 
         fun triggerProfileReload() {
             Log.d(TAG, "triggerProfileReload called")

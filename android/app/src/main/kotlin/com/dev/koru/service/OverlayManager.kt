@@ -423,8 +423,8 @@ class OverlayManager(private val context: Context) : LifecycleOwner, SavedStateR
     /// Estratto da [show] per essere riusato dal warm-up [prewarm], così il
     /// warm-up scalda ESATTAMENTE le stesse classi/composable/font del blocco.
     private fun buildComposeView(): ComposeView {
-        // Font scelto dall'utente (in-app), propagato al processo
-        // :accessibility via UiSettingsStore. Risolto UNA volta per overlay
+        // Font scelto dall'utente (in-app), propagato al motore
+        // di blocco nativo via UiSettingsStore. Risolto UNA volta per overlay
         // (I/O cache-ato in KoruFonts); null ⇒ font di sistema.
         val overlayFontFamily =
             KoruFonts.resolve(context, UiSettingsStore.activeFontId(context))

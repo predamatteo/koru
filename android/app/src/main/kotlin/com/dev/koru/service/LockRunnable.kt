@@ -90,17 +90,9 @@ class LockRunnable(
     /// backup-only prima del tracking).
     private var lastBypassedForegroundPkg: String? = null
 
-    private val skipPackages = mutableSetOf<String>().apply {
-        add(context.packageName)
-        add("com.android.systemui")
-        add("com.android.launcher3")
-        add("com.google.android.apps.nexuslauncher")
-        add("com.miui.home")
-        add("com.sec.android.app.launcher")
-        add("com.huawei.android.launcher")
-        add("com.oppo.launcher")
-        add("com.oneplus.launcher")
-    }
+    /// Stesso insieme del path primario: con una copia locale i launcher aggiunti
+    /// là restavano fuori da qui, e il backup poteva valutare la home come app.
+    private val skipPackages = KoruAccessibilityService.SKIP_PACKAGES + context.packageName
 
     override fun run() {
         Log.i(TAG, "=== Blocking loop STARTED ===")

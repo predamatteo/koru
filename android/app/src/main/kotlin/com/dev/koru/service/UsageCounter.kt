@@ -9,7 +9,7 @@ import java.util.Calendar
  * Tempo in foreground per-package calcolato con state machine su
  * `queryEvents` (RESUMED / PAUSED / STOPPED). Condiviso tra il main
  * process (UI via [com.dev.koru.channels.BlockingMethodChannel]) e il
- * processo `:accessibility` ([KoruAccessibilityService]) per garantire
+ * motore di blocco nativo ([KoruAccessibilityService]) per garantire
  * che la barra "used / cap" mostrata all'utente e la decisione di
  * blocco leggano lo stesso numero.
  *

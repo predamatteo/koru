@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.LocaleList
 import android.util.Log
+import com.dev.koru.service.LockForegroundService
 import com.dev.koru.service.UiSettingsStore
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -37,8 +38,8 @@ object ProfileMethodChannel {
                     }
                     "setActiveFontId" -> {
                         // Preferenza UI globale (font scelto in-app) → store
-                        // cross-process letto dall'overlay nel processo
-                        // :accessibility. Nessun reload profili necessario.
+                        // cross-process letto dall'overlay nel motore
+                        // di blocco nativo. Nessun reload profili necessario.
                         val fontId = call.argument<Int>("fontId") ?: 0
                         activityRef?.let {
                             UiSettingsStore.setActiveFontId(it.applicationContext, fontId)
@@ -120,5 +121,6 @@ object ProfileMethodChannel {
         } catch (e: Exception) {
             Log.e(TAG, "Failed to send reload broadcast", e)
         }
+        LockForegroundService.ensureStarted(ctx)
     }
 }

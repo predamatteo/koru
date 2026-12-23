@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Risolve il font scelto dall'utente (in-app) in una [FontFamily] Compose per
  * l'overlay di blocco nativo.
  *
- * L'overlay gira nel processo `:accessibility`, che NON ha accesso a Hive (dove
+ * L'overlay gira nel motore di blocco nativo, che NON ha accesso a Hive (dove
  * vive la preferenza). Il font id arriva via [UiSettingsStore] (scritto dal main
  * process al cambio preferenza). Qui lo mappiamo al `.ttf` impacchettato negli
  * asset Flutter e ne costruiamo una FontFamily.

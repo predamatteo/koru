@@ -14,9 +14,7 @@ import com.dev.koru.channels.NavigationMethodChannel
 import com.dev.koru.channels.PackageEventsReceiver
 import com.dev.koru.channels.PermissionMethodChannel
 import com.dev.koru.channels.ServiceEventChannel
-import com.dev.koru.db.NativeDatabase
 import com.dev.koru.diagnostics.BlackBox
-import com.dev.koru.service.AppUsageLimitsStore
 import com.dev.koru.service.KoruAccessibilityService
 import com.dev.koru.service.LockForegroundService
 import com.dev.koru.strictmode.KoruDeviceAdminReceiver
@@ -145,49 +143,14 @@ class MainActivity : FlutterActivity() {
      * `startForegroundService`).
      */
     private fun ensureBackupBlockingServiceStarted() {
-        if (LockForegroundService.isRunning) return
-
-        val prefs = getSharedPreferences("koru_prefs", MODE_PRIVATE)
-        val wasActive = prefs.getBoolean("blocking_was_active", false)
-        val hasLimits = AppUsageLimitsStore.read(applicationContext).isNotEmpty()
-
-        if (wasActive || hasLimits) {
-            startBackupBlockingServiceNow()
-            return
-        }
-
-        // Profili: query DB su thread di background per non bloccare onCreate.
-        // Posticipiamo di 1.5s per dare a Drift tempo di completare la
-        // propria inizializzazione (LazyDatabase + migration onCreate) —
-        // aprire il DB via android.database.sqlite mentre Drift sta ancora
-        // creando le tabelle puo' produrre file ausiliari incoerenti.
-        Handler(Looper.getMainLooper()).postDelayed({
-            Thread {
-                val hasProfiles = try {
-                    NativeDatabase.getEnabledProfiles(applicationContext).isNotEmpty()
-                } catch (_: Exception) { false }
-                if (hasProfiles) {
-                    Handler(Looper.getMainLooper()).post { startBackupBlockingServiceNow() }
-                }
-            }.start()
-        }, 1500L)
-    }
-
-    private fun startBackupBlockingServiceNow() {
-        if (LockForegroundService.isRunning) return
-        try {
-            val intent = Intent(this, LockForegroundService::class.java).apply {
-                action = LockForegroundService.ACTION_START
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(intent)
-            } else {
-                startService(intent)
-            }
-            Log.i("MainActivity", "Auto-started LockForegroundService (backup)")
-        } catch (e: Exception) {
-            Log.e("MainActivity", "Failed to auto-start LockForegroundService", e)
-        }
+        // Posticipato di 1.5s per dare a Drift il tempo di completare la
+        // propria inizializzazione (LazyDatabase + migration onCreate): aprire
+        // il DB dal nativo mentre Drift sta ancora creando le tabelle può
+        // produrre file ausiliari incoerenti.
+        Handler(Looper.getMainLooper()).postDelayed(
+            { LockForegroundService.ensureStarted(applicationContext) },
+            1500L,
+        )
     }
 
     /**

@@ -5,6 +5,7 @@ import android.content.Intent
 import com.dev.koru.service.AppUsageLimitsStore
 import com.dev.koru.service.BypassCountStore
 import com.dev.koru.service.KoruAccessibilityService
+import com.dev.koru.service.LockForegroundService
 import com.dev.koru.service.UsageChallengePassStore
 import com.dev.koru.widget.KoruUsageWidgetProvider
 import io.flutter.plugin.common.MethodCall
@@ -67,6 +68,7 @@ internal object LimitsCallHandler : BlockingCallHandler {
                         Intent(KoruAccessibilityService.ACTION_RELOAD_PROFILES)
                             .setPackage(ctx.packageName),
                     )
+                    LockForegroundService.ensureStarted(ctx)
                     // Il widget home mostra used/cap per ogni limite: dopo un
                     // salvataggio deve riflettere subito il nuovo valore, non
                     // al prossimo ritorno alla home. Forzato per bypassare il

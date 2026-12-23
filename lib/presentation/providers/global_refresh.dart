@@ -17,11 +17,11 @@ import 'statistics_providers.dart';
 ///
 /// Questi sono i provider che leggono da una fonte ESTERNA al frame Dart
 /// (PackageManager nativo, UsageStatsManager, file JSON cross-process letti
-/// dal processo `:accessibility`, SQLite scritto anche dal native, secure
+/// dal motore di blocco nativo, SQLite scritto anche dal native, secure
 /// settings di sistema). Sono esattamente quelli che possono "freezarsi":
 ///   - il servizio nativo scrive su SQLite bypassando `Drift.watch`;
 ///   - l'EventChannel è in pausa mentre Koru è in background, quindi gli
-///     eventi emessi dal processo `:accessibility` si perdono;
+///     eventi emessi dal motore di blocco nativo si perdono;
 ///   - permessi/usage del device cambiano nelle Impostazioni di sistema
 ///     senza notificare l'app.
 ///

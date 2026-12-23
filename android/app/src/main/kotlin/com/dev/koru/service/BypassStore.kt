@@ -13,7 +13,8 @@ import org.json.JSONObject
 /**
  * Persistenza CROSS-PROCESS dei bypass attivi ("Open anyway" + durata).
  *
- * Koru gira l'enforcement in due processi: [KoruAccessibilityService] in
+ * (Vedi la NOTA sulla topologia in [FileBackedStore]: oggi il processo è uno.)
+ * Il design assume due processi: [KoruAccessibilityService] in
  * `:accessibility` (primario, event-driven) e [LockForegroundService] /
  * [LockRunnable] nel main (backup polling). Prima i bypass vivevano in una
  * `ConcurrentHashMap` dentro il companion di [OverlayManager] → **una copia

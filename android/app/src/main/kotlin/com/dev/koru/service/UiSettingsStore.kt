@@ -13,11 +13,11 @@ import org.json.JSONObject
  * OverlayConfig è per-app-per-profilo (serializzato in `app_profile_relations`),
  * mentre queste sono preferenze globali uniche. Metterle lì significherebbe
  * duplicarle su ogni relazione e non coprirebbero i default. Hive (dove le
- * preferenze vivono lato Flutter) non è leggibile dal processo `:accessibility`.
+ * preferenze vivono lato Flutter) non è leggibile dal motore di blocco nativo.
  *
  * ARCH-03 — su [FileBackedStore] come gli altri store cross-process (pattern di
  * [BypassCountStore]): il main process scrive (via `ProfileMethodChannel.
- * setActiveFontId` / `setOverlayCountdownSeconds`), il processo `:accessibility`
+ * setActiveFontId` / `setOverlayCountdownSeconds`), il motore di blocco nativo
  * legge in [OverlayManager].
  *
  * File: `filesDir/koru_ui_settings.json` →
