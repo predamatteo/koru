@@ -9,6 +9,7 @@ class KoruPermissionStatus {
     required this.notifications,
     required this.notificationListener,
     required this.defaultLauncher,
+    this.location = false,
   });
 
   final bool accessibility;
@@ -26,6 +27,10 @@ class KoruPermissionStatus {
   final bool notificationListener;
   final bool defaultLauncher;
 
+  /// Permesso di posizione + servizi di posizione accesi: senza, Android non
+  /// rivela il nome della rete e i profili "Solo su Wi-Fi" valgono ovunque.
+  final bool location;
+
   bool get allMandatoryGranted => accessibility && usageStats && overlay;
 
   factory KoruPermissionStatus.fromMap(Map<dynamic, dynamic> map) =>
@@ -37,6 +42,7 @@ class KoruPermissionStatus {
         notifications: map['notifications'] as bool? ?? false,
         notificationListener: map['notificationListener'] as bool? ?? false,
         defaultLauncher: map['defaultLauncher'] as bool? ?? false,
+        location: map['location'] as bool? ?? false,
       );
 }
 
@@ -83,6 +89,11 @@ class PermissionChannel {
   Future<bool> requestNotificationPermission() async =>
       (await _channel.invokeMethod<bool>('requestNotificationPermission')) ??
       false;
+
+  /// Chiede il permesso di posizione, necessario ad Android per rivelare il
+  /// nome della rete Wi-Fi. `true` ⇒ da ora il nome è leggibile.
+  Future<bool> requestLocationPermission() async =>
+      (await _channel.invokeMethod<bool>('requestLocationPermission')) ?? false;
 
   /// Apre la pagina Notifiche di Koru nelle impostazioni di sistema.
   Future<void> openAppNotificationSettings() =>

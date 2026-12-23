@@ -244,11 +244,46 @@ class BlockPolicyEvaluatorActiveNowTest {
     }
 
     @Test
-    fun activeNow_wifiSet_nullSsid_inactive() {
-        // SSID non leggibile (permesso location off) ⇒ fail-secure ⇒ inattivo.
+    fun activeNow_wifiSet_unreadableSsid_staysActive() {
+        // Nome illeggibile (permesso/posizione mancanti) ⇒ vincolo ignorato:
+        // revocare un permesso non deve spegnere il blocco in silenzio.
         assertThat(
             activeNow(profile(), wifiSet = setOf("Home"), currentWifiSsid = null),
+        ).isTrue()
+    }
+
+    @Test
+    fun activeNow_wifiSet_notConnected_inactive() {
+        assertThat(
+            activeNow(profile(), wifiSet = setOf("Home"), currentWifiSsid = NOT_ON_WIFI),
         ).isFalse()
+    }
+
+    @Test
+    fun normalizeSsid_distinguishesUnreadableFromDisconnected() {
+        assertThat(normalizeSsid("\"Home\"", connected = true)).isEqualTo("Home")
+        assertThat(normalizeSsid("Home", connected = true)).isEqualTo("Home")
+        assertThat(normalizeSsid("<unknown ssid>", connected = true)).isNull()
+        assertThat(normalizeSsid(null, connected = true)).isNull()
+        assertThat(normalizeSsid("<unknown ssid>", connected = false)).isEqualTo(NOT_ON_WIFI)
+    }
+
+    @Test
+    fun activeNow_overnightSlot_belongsToTheDayItStarts() {
+        val weekdays = 31
+        val night = listOf(interval(22 * 60, 7 * 60))
+        fun at(day: Int, minutes: Int) = activeNow(
+            profile(typeCombinations = 1, dayFlags = weekdays),
+            intervals = night,
+            nowMinutesOfDay = minutes,
+            todayDayFlag = day,
+        )
+        assertThat(at(16, 23 * 60)).isTrue() // venerdì sera
+        assertThat(at(32, 3 * 60)).isTrue() // sabato 03:00 = coda di venerdì
+        assertThat(at(32, 7 * 60)).isFalse() // fine esclusa
+        assertThat(at(32, 23 * 60)).isFalse() // sabato sera
+        assertThat(at(1, 3 * 60)).isFalse() // lunedì 03:00 = coda di domenica
+        assertThat(at(1, 22 * 60)).isTrue() // lunedì sera
     }
 
     @Test

@@ -6,6 +6,8 @@ import 'package:koru/data/models/profile_model.dart';
 import 'package:koru/presentation/providers/active_profile_provider.dart';
 import 'package:koru/presentation/providers/profile_providers.dart';
 
+import 'package:mocktail/mocktail.dart';
+
 import '../../_helpers/provider_test_utils.dart';
 
 /// Costruisce un [Profile] data class direttamente — bypassa la repo per
@@ -117,6 +119,32 @@ void main() {
 
       final list = await _readActive(h);
       expect(list, isEmpty);
+    });
+
+    group('vincolo Wi-Fi', () {
+      Future<List<ProfileModel>> activeWith(String? ssid) async {
+        final h = _harnessWith([
+          ProfileModel(
+            data: _profile(id: 9, title: 'Casa'),
+            wifiSsids: const ['Home'],
+          ),
+        ]);
+        addTearDown(h.dispose);
+        when(() => h.blocking.getCurrentWifiSsid())
+            .thenAnswer((_) async => ssid);
+        return _readActive(h);
+      }
+
+      test('attivo sulla rete scelta', () async {
+        expect(await activeWith('Home'), hasLength(1));
+      });
+      test('inattivo su un\'altra rete o senza Wi-Fi', () async {
+        expect(await activeWith('Office'), isEmpty);
+        expect(await activeWith(''), isEmpty);
+      });
+      test('nome illeggibile: attivo, come nel nativo', () async {
+        expect(await activeWith(null), hasLength(1));
+      });
     });
 
     test('filters out profiles paused into the future', () async {

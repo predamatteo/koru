@@ -355,6 +355,8 @@ class BlockingChannel {
   // Concern: rete WiFi (SSID corrente per i profili WiFi-scoped).
   // =========================================================================
 
+  /// `""` = non connessi a una rete Wi-Fi, `null` = nome illeggibile (permesso
+  /// o servizi di posizione mancanti).
   Future<String?> getCurrentWifiSsid() async =>
       _channel.invokeMethod<String>('getCurrentWifiSsid');
 

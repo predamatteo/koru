@@ -116,8 +116,8 @@ object BlockPolicyEvaluator {
      * accessibility (era la sua `isProfileActiveNow`, l'unica implementazione
      * corretta), con l'ambiente iniettato.
      *
-     * Ordine dei guard (tutti in AND): pausa → giorno → onUntil → finestra
-     * temporale → wifi. Manteniamo il check `pausedUntil` anche se la SQL lo
+     * Ordine dei guard (tutti in AND): pausa → onUntil → giorno e
+     * finestra temporale → wifi. Manteniamo il check `pausedUntil` anche se la SQL lo
      * pre-filtra (`paused_until >= 0`): serve ai test unitari e fa fail-secure.
      *
      * NON consultiamo `isLocked`/`lockedUntil`: preserva il comportamento
@@ -136,27 +136,59 @@ object BlockPolicyEvaluator {
         // in pausa fino a quel wall time.
         if (profile.pausedUntil < 0) return false
         if (profile.pausedUntil > 0 && profile.pausedUntil > nowWallMs) return false
-        // Giorno della settimana.
-        if (profile.dayFlags and todayDayFlag == 0) return false
         // onUntil: scadenza assoluta dell'attivazione manuale ("on" fino a X).
         if (profile.onUntil > 0 && nowWallMs > profile.onUntil) return false
-        // Finestra temporale: se il profilo ha il tipo TIME e intervals
-        // abilitati, ORA deve cadere in almeno uno (cross-midnight supportato).
+        // Giorno + finestra temporale. Con fasce orarie il giorno si valuta
+        // PER FASCIA: la coda dopo mezzanotte di una fascia notturna appartiene
+        // al giorno in cui la fascia è iniziata (vedi [coversNow]).
         val hasTimeType = (profile.typeCombinations and PROFILE_TYPE_TIME) != 0
-        if (hasTimeType && intervals.isNotEmpty() &&
-            intervals.none { isNowInInterval(nowMinutesOfDay, it.fromMinutes, it.toMinutes) }
-        ) {
+        if (hasTimeType && intervals.isNotEmpty()) {
+            if (intervals.none {
+                    coversNow(
+                        profile.dayFlags, todayDayFlag, nowMinutesOfDay,
+                        it.fromMinutes, it.toMinutes,
+                    )
+                }
+            ) {
+                return false
+            }
+        } else if (profile.dayFlags and todayDayFlag == 0) {
             return false
         }
-        // Wifi: se il profilo ha almeno un SSID vincolato, attivo solo se
-        // l'SSID corrente matcha. SSID non leggibile (permesso location
-        // mancante → null) ⇒ "no match" ⇒ profilo inattivo (fail-secure).
+        // Wifi: con almeno un SSID vincolato il profilo è inattivo solo quando
+        // SAPPIAMO di essere altrove (altra rete, o "" = non connessi). `null`
+        // = SSID illeggibile (permesso o servizi di posizione mancanti): il
+        // vincolo si ignora e il profilo resta attivo. La direzione opposta
+        // spegneva il blocco in silenzio, e bastava revocare un permesso per
+        // aggirarlo senza passare dalla sfida.
         if (wifiSet != null && wifiSet.isNotEmpty() &&
-            (currentWifiSsid == null || currentWifiSsid !in wifiSet)
+            currentWifiSsid != null && currentWifiSsid !in wifiSet
         ) {
             return false
         }
         return true
+    }
+
+    /** Il bit del giorno prima di [dayFlag] (lunedì ⇒ domenica). */
+    internal fun previousDayFlag(dayFlag: Int): Int = if (dayFlag <= 1) 64 else dayFlag shr 1
+
+    /**
+     * La fascia copre ORA, tenendo conto dei giorni scelti? Una fascia che
+     * scavalca la mezzanotte (`from > to`) appartiene al giorno in cui INIZIA:
+     * "lun–ven 22:00→07:00" copre anche sabato 00:00–07:00 e NON lunedì
+     * 00:00–07:00. Mirror di `ScheduleUtils.coversNow` lato Dart.
+     */
+    internal fun coversNow(
+        dayFlags: Int,
+        todayDayFlag: Int,
+        nowMinutes: Int,
+        fromMinutes: Int,
+        toMinutes: Int,
+    ): Boolean {
+        if (!isNowInInterval(nowMinutes, fromMinutes, toMinutes)) return false
+        val isTailOfYesterday = fromMinutes > toMinutes && nowMinutes < toMinutes
+        val day = if (isTailOfYesterday) previousDayFlag(todayDayFlag) else todayDayFlag
+        return dayFlags and day != 0
     }
 
     /**

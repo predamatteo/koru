@@ -99,4 +99,33 @@ void main() {
       expect(ScheduleUtils.isTodayActive(DayFlags.weekdays, now: sat), isFalse);
     });
   });
+
+  group('ScheduleUtils.coversNow', () {
+    bool covers(DateTime now, {int from = 22 * 60, int to = 7 * 60}) =>
+        ScheduleUtils.coversNow(
+          dayFlags: DayFlags.weekdays,
+          fromMinutes: from,
+          toMinutes: to,
+          now: now,
+        );
+
+    test('una fascia notturna appartiene al giorno in cui inizia', () {
+      expect(covers(DateTime(2026, 4, 17, 23)), isTrue, reason: 'ven sera');
+      expect(covers(DateTime(2026, 4, 18, 3)), isTrue, reason: 'coda di ven');
+      expect(covers(DateTime(2026, 4, 18, 23)), isFalse, reason: 'sab sera');
+      expect(covers(DateTime(2026, 4, 13, 3)), isFalse, reason: 'coda di dom');
+      expect(covers(DateTime(2026, 4, 13, 22)), isTrue, reason: 'lun sera');
+    });
+
+    test('la fine e\' esclusa anche dopo mezzanotte', () {
+      expect(covers(DateTime(2026, 4, 18, 6, 59)), isTrue);
+      expect(covers(DateTime(2026, 4, 18, 7)), isFalse);
+    });
+
+    test('fasce diurne e 24h seguono il giorno corrente', () {
+      expect(covers(DateTime(2026, 4, 17, 10), from: 540, to: 1020), isTrue);
+      expect(covers(DateTime(2026, 4, 18, 10), from: 540, to: 1020), isFalse);
+      expect(covers(DateTime(2026, 4, 18, 0, 30), from: 540, to: 540), isFalse);
+    });
+  });
 }

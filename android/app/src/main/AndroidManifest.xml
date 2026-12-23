@@ -34,7 +34,10 @@
     <uses-permission android:name="android.permission.BIND_DEVICE_ADMIN"
         tools:ignore="ProtectedPermissions" />
 
-    <!-- Phase 2 (location + wifi profile triggers) -->
+    <!-- Nome della rete Wi-Fi per i profili "Solo su Wi-Fi". Android lo lega al
+         permesso di posizione; Koru non legge mai la posizione. COARSE va
+         dichiarata insieme a FINE: da Android 12 FINE da sola viene ignorata. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 

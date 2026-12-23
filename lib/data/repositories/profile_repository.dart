@@ -17,7 +17,7 @@ class ProfileRepository {
   // ─── Watchers / reads ─────────────────────────────────────────────────────
 
   Stream<List<ProfileModel>> watchAllProfiles() {
-    // Merge di 3 watch: profiles + app_profile_relations + intervals.
+    // Merge di 4 watch: profiles + relations + intervals + wifi.
     // Ogni mutazione su relations/intervals rigenera i ProfileModel
     // (count app, in-app sections, orari) senza aspettare che cambi la
     // riga `profiles` stessa.
@@ -25,6 +25,7 @@ class ProfileRepository {
       _db.watchAllProfiles(),
       _db.select(_db.appProfileRelations).watch(),
       _db.select(_db.intervals).watch(),
+      _db.select(_db.wifiNetworks).watch(),
     ]);
     return trigger.asyncMap((_) async {
       final profiles = await _db.getAllProfiles();
@@ -48,6 +49,7 @@ class ProfileRepository {
     websites: await _db.getWebsiteRulesForProfile(profile.id),
     intervals: await _db.getIntervalsForProfile(profile.id),
     usageLimits: await _db.getUsageLimitsForProfile(profile.id),
+    wifiSsids: await getWifisForProfile(profile.id),
   );
 
   // ─── Mutations ────────────────────────────────────────────────────────────

@@ -9,6 +9,7 @@ class ProfileModel {
     this.websites = const [],
     this.intervals = const [],
     this.usageLimits = const [],
+    this.wifiSsids = const [],
   });
 
   final Profile data;
@@ -16,6 +17,9 @@ class ProfileModel {
   final List<WebsiteRule> websites;
   final List<Interval> intervals;
   final List<UsageLimit> usageLimits;
+
+  /// Reti a cui il profilo è vincolato; vuota ⇒ nessun vincolo.
+  final List<String> wifiSsids;
 
   // ─── Convenience getters ───────────────────────────────────────────────────
   int get id => data.id;

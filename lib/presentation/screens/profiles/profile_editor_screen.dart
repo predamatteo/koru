@@ -10,6 +10,7 @@ import '../../../core/di/providers.dart';
 import '../../../domain/entities/blocked_section.dart';
 import '../../../domain/entities/schedule_coverage.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../providers/wifi_access_provider.dart';
 import '../../l10n/model_labels.dart';
 import '../../providers/achievements_provider.dart';
 import '../../providers/profile_providers.dart';
@@ -200,7 +201,12 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
   );
 
   Future<void> _addCurrentWifi() async {
-    final ssid = await ProfilesWifiHelper.readCurrentSsid(ref);
+    var ssid = await ProfilesWifiHelper.readCurrentSsid(ref);
+    if (ssid == null && mounted && await ProfilesWifiHelper.requestAccess(ref)) {
+      if (!mounted) return;
+      ref.invalidate(canReadWifiNameProvider);
+      ssid = await ProfilesWifiHelper.readCurrentSsid(ref);
+    }
     if (ssid == null || ssid.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -956,6 +962,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                         ],
                       ),
                     ),
+                  if (_wifiSsids.isNotEmpty) const WifiAccessWarning(),
                   const SizedBox(height: 12),
                   Row(
                     children: [
@@ -1373,4 +1380,48 @@ class _TimeSlotData {
 class ProfilesWifiHelper {
   static Future<String?> readCurrentSsid(WidgetRef ref) =>
       ref.read(platformChannelServiceProvider).blocking.getCurrentWifiSsid();
+
+  /// Chiede ad Android l'accesso al nome della rete (permesso di posizione).
+  static Future<bool> requestAccess(WidgetRef ref) => ref
+      .read(platformChannelServiceProvider)
+      .permission
+      .requestLocationPermission();
+}
+
+/// Avviso mostrato quando il profilo ha un vincolo Wi-Fi che Android non ci
+/// lascia verificare: senza, il vincolo verrebbe ignorato in silenzio.
+class WifiAccessWarning extends ConsumerWidget {
+  const WifiAccessWarning({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // `true` mentre carica: niente lampo dell'avviso a chi è già a posto.
+    if (ref.watch(canReadWifiNameProvider).valueOrNull ?? true) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.profileEditorWifiPermissionWarning,
+            style: const TextStyle(
+              color: KoruColors.danger,
+              fontSize: 13,
+              height: 1.35,
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              await ProfilesWifiHelper.requestAccess(ref);
+              if (context.mounted) ref.invalidate(canReadWifiNameProvider);
+            },
+            child: Text(l10n.profileEditorWifiPermissionAction),
+          ),
+        ],
+      ),
+    );
+  }
 }

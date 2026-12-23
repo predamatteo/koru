@@ -120,6 +120,12 @@ void main() {
       expect(await PermissionChannel().checkNotificationPermission(), isFalse);
     });
 
+    test('requestLocationPermission returns native outcome', () async {
+      setMockHandler((_) async => true);
+      expect(await PermissionChannel().requestLocationPermission(), isTrue);
+      expect(calls.first.method, 'requestLocationPermission');
+    });
+
     test('requestNotificationPermission returns native outcome', () async {
       setMockHandler((_) async => true);
       expect(await PermissionChannel().requestNotificationPermission(), isTrue);

@@ -98,4 +98,38 @@ void main() {
       isFalse,
     );
   });
+
+  test('the tail after midnight belongs to the day after the chosen one', () {
+    const monday = 1, tuesday = 2;
+    final night = _cov(monday, [(from: 1320, to: 420)]); // lun 22 → mar 07
+    // Coprire martedi' 00-07 per intero NON basta: resta lunedi' sera.
+    expect(
+      ScheduleCoverage.isWeakening(night, _cov(tuesday, [(from: 0, to: 420)])),
+      isTrue,
+    );
+    // Lunedi' 22-24 da solo perde la coda di martedi'.
+    expect(
+      ScheduleCoverage.isWeakening(night, _cov(monday, [(from: 1320, to: 0)])),
+      isTrue,
+    );
+    // Lunedi' + martedi' tutto il giorno copre entrambe le parti.
+    expect(
+      ScheduleCoverage.isWeakening(
+        night,
+        _cov(monday | tuesday, [(from: 0, to: 0)]),
+      ),
+      isFalse,
+    );
+  });
+
+  test('sunday night wraps onto monday', () {
+    const sunday = 64, monday = 1;
+    expect(
+      ScheduleCoverage.isWeakening(
+        _cov(sunday, [(from: 1320, to: 420)]),
+        _cov(sunday | monday, [(from: 0, to: 0)]),
+      ),
+      isFalse,
+    );
+  });
 }

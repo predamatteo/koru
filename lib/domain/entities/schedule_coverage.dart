@@ -8,8 +8,8 @@
 ///
 /// Semantica degli intervalli IDENTICA a `BlockPolicyEvaluator.isNowInInterval`
 /// lato Kotlin: `from == to` copre l'intera giornata, `from > to` scavalca la
-/// mezzanotte (la coda dopo le 00:00 vale per lo stesso giorno della
-/// settimana, come lì, dove il giorno è quello corrente). Con il vincolo orario
+/// mezzanotte e la coda dopo le 00:00 cade sul giorno SUCCESSIVO, perché la
+/// fascia appartiene al giorno in cui inizia (`coversNow`). Con il vincolo orario
 /// acceso e nessuna fascia il profilo non è mai attivo.
 class ScheduleCoverage {
   ScheduleCoverage._(this._minutes);
@@ -21,23 +21,25 @@ class ScheduleCoverage {
     required bool timeEnabled,
     required List<({int from, int to})> intervals,
   }) {
-    final dayMinutes = <int>{};
-    if (!timeEnabled) {
-      for (var m = 0; m < _minutesPerDay; m++) {
-        dayMinutes.add(m);
-      }
-    } else {
-      for (final iv in intervals) {
-        for (var m = 0; m < _minutesPerDay; m++) {
-          if (_inInterval(m, iv.from, iv.to)) dayMinutes.add(m);
-        }
-      }
-    }
     final all = <int>{};
     for (var day = 0; day < 7; day++) {
       if (dayFlags & (1 << day) == 0) continue;
-      for (final m in dayMinutes) {
-        all.add(day * _minutesPerDay + m);
+      final start = day * _minutesPerDay;
+      if (!timeEnabled) {
+        for (var m = 0; m < _minutesPerDay; m++) {
+          all.add(start + m);
+        }
+        continue;
+      }
+      for (final iv in intervals) {
+        final length = iv.from == iv.to
+            ? _minutesPerDay
+            : (iv.to - iv.from) % _minutesPerDay;
+        // Una fascia 24h copre il giorno intero da mezzanotte.
+        final from = iv.from == iv.to ? 0 : iv.from;
+        for (var m = 0; m < length; m++) {
+          all.add((start + from + m) % (7 * _minutesPerDay));
+        }
       }
     }
     return ScheduleCoverage._(all);
@@ -46,12 +48,6 @@ class ScheduleCoverage {
   static const _minutesPerDay = 1440;
 
   final Set<int> _minutes;
-
-  static bool _inInterval(int now, int from, int to) {
-    if (from == to) return true;
-    if (from < to) return now >= from && now < to;
-    return now >= from || now < to;
-  }
 
   /// Passare da [from] a [to] lascia scoperto almeno un minuto prima coperto?
   static bool isWeakening(ScheduleCoverage from, ScheduleCoverage to) =>
