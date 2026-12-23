@@ -63,7 +63,7 @@ void main() {
       expect(find.text('0/${kAchievementCatalog.length}'), findsOneWidget);
     });
 
-    testWidgets('shows the first 6 achievements as badges (grid preview)',
+    testWidgets('shows every achievement as badges (grid preview)',
         (tester) async {
       final h = buildTestContainer(extra: [
         unlockedAchievementIdsProvider.overrideWith(
@@ -77,14 +77,14 @@ void main() {
 
       // Exactly 1 GridView.count.
       expect(find.byType(GridView), findsOneWidget);
-      // 6 preview tiles → 6 icons (each badge has 1 Icon).
+      // one tile per achievement (each badge has 1 Icon).
       // We use AtLeast because the parent could have other icons (it doesn't,
       // but safe), and we want resilience.
-      expect(find.byType(Icon), findsNWidgets(6));
+      expect(find.byType(Icon), findsNWidgets(kAchievementCatalog.length));
     });
 
     testWidgets('reflects unlocked set in the counter', (tester) async {
-      final unlocked = <String>{'focus_first', 'focus_hour', 'streak_focus_7'};
+      final unlocked = <String>{'setup_first_profile', 'setup_curated', 'setup_lockdown'};
       final h = buildTestContainer(extra: [
         unlockedAchievementIdsProvider.overrideWith(
           (ref) => Stream<Set<String>>.value(unlocked),

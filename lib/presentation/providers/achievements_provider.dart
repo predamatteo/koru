@@ -5,33 +5,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/di/providers.dart';
 import '../../data/repositories/achievements_repository.dart';
-import '../../data/repositories/streaks_repository.dart';
 import '../../domain/entities/achievement.dart';
-import '../../domain/entities/streak.dart';
 import '../../domain/usecases/evaluate_achievements.dart';
-
-final streaksRepositoryProvider = Provider<StreaksRepository>(
-  (ref) => StreaksRepository(ref.watch(streaksDaoProvider)),
-);
 
 final achievementsRepositoryProvider = Provider<AchievementsRepository>(
   (ref) => AchievementsRepository(ref.watch(achievementsDaoProvider)),
 );
-
-/// Stream del singolo [StreakSnapshot]. Per mostrare il "current
-/// effettivo" (che azzera se la streak è stata persa) usa
-/// [StreaksRepository.effectiveCurrent].
-final streakSnapshotProvider =
-    StreamProvider.family<StreakSnapshot, StreakId>((ref, id) {
-  return ref.watch(streaksRepositoryProvider).watch(id);
-});
 
 /// Stream degli id di achievement già sbloccati.
 final unlockedAchievementIdsProvider = StreamProvider<Set<String>>((ref) {
   return ref
       .watch(achievementsRepositoryProvider)
       .watchAll()
-      .map((rows) => rows.map((r) => r.id).toSet());
+      .map((rows) => rows
+          .map((r) => r.id)
+          // Gli id ritirati dal catalogo restano nel DB: contarli darebbe "7/5".
+          .where((id) => achievementById(id) != null)
+          .toSet());
 });
 
 /// Stats aggregate correnti (ricomputate on-demand da [buildAchievementStats]).
@@ -44,21 +34,15 @@ final achievementStatsProvider = FutureProvider<AchievementStats>((ref) async {
 /// Aggrega tutte le metriche lifetime necessarie per [evaluateAchievements].
 Future<AchievementStats> buildAchievementStats(Ref ref) async {
   final db = ref.read(appDatabaseProvider);
-  final intentionsDao = ref.read(intentionUsageEventsDaoProvider);
   final raeDao = ref.read(restrictedAccessEventsDaoProvider);
-  final streaksRepo = ref.read(streaksRepositoryProvider);
   final platform = ref.read(platformChannelServiceProvider);
-
-  final now = DateTime.now();
 
   // PERF (F2.5): metriche indipendenti lanciate in parallelo invece che in
   // sequenza. `Future.wait` (eagerError:false di default) attende TUTTE le
   // future anche se una fallisce, poi rilancia il primo errore → nessuna
   // rejection orfana; i singoli `await` successivi sono già completi e quindi
   // restano TIPIZZATI (nessun cast).
-  final intentionsCountF = intentionsDao.getLifetimeIntentionsCount();
   final honestBlocksF = raeDao.getLifetimeHonestBlockCount();
-  final cleanStreakF = streaksRepo.current(StreakId.clean);
   final profilesF = db.getAllProfiles();
   final limitsF = platform.blocking.getAppDailyLimits();
   final customOverlayF = db.customSelect(
@@ -69,18 +53,14 @@ Future<AchievementStats> buildAchievementStats(Ref ref) async {
   final strictMaskF = platform.strictMode.getStrictModeOptions();
 
   await Future.wait<Object?>([
-    intentionsCountF,
     honestBlocksF,
-    cleanStreakF,
     profilesF,
     limitsF,
     customOverlayF,
     strictMaskF,
   ]);
 
-  final intentionsCount = await intentionsCountF;
   final honestBlocks = await honestBlocksF;
-  final cleanStreak = await cleanStreakF;
   final profiles = await profilesF;
   final limits = await limitsF;
   final customOverlayRows = await customOverlayF;
@@ -91,8 +71,6 @@ Future<AchievementStats> buildAchievementStats(Ref ref) async {
   final strictMode = strictMask > 0;
 
   return AchievementStats(
-    cleanStreakCurrent: StreaksRepository.effectiveCurrent(cleanStreak, now),
-    intentionsCount: intentionsCount,
     honestBlocksCount: honestBlocks,
     profilesCount: profiles.length,
     appsWithLimitsCount: appsWithLimits,
@@ -165,9 +143,7 @@ class AchievementEvaluationNotifier extends Notifier<void> {
     try {
       final stats = await buildAchievementStats(ref);
       developer.log(
-        'stats: clean=${stats.cleanStreakCurrent} '
-        'intentions=${stats.intentionsCount} '
-        'honestBlocks=${stats.honestBlocksCount} '
+        'stats: honestBlocks=${stats.honestBlocksCount} '
         'profiles=${stats.profilesCount} '
         'limits=${stats.appsWithLimitsCount} '
         'strict=${stats.strictModeEnabled} '

@@ -42,7 +42,7 @@ class Achievement {
   final int target;
 }
 
-/// Il catalogo MVP — 7 achievement. IDs stabili, non rinominare.
+/// Il catalogo MVP — 5 achievement. IDs stabili, non rinominare.
 ///
 /// Gli 8 achievement `focus_*` / `streak_focus_*` sono stati RIMOSSI insieme
 /// alla tab Focus (quick block + pomodoro): erano gli unici alimentati dalle
@@ -50,20 +50,11 @@ class Achievement {
 /// per sempre. Le righe già sbloccate restano in `achievements_unlocked` ma
 /// non hanno più un [Achievement] corrispondente — [achievementById] ritorna
 /// `null` e la UI le ignora. Non riusare quegli id per achievement nuovi.
+///
+/// Stessa sorte, e stesso divieto di riuso, per `clean_week` e `intentions_50`:
+/// nessuno scriveva più i dati che li alimentavano.
 const kAchievementCatalog = <Achievement>[
   // ── Discipline ─────────────────────────────────────────────────────────
-  Achievement(
-    id: 'clean_week',
-    iconKey: 'verified_outlined',
-    category: AchievementCategory.discipline,
-    target: 7,
-  ),
-  Achievement(
-    id: 'intentions_50',
-    iconKey: 'psychology_outlined',
-    category: AchievementCategory.discipline,
-    target: 50,
-  ),
   Achievement(
     id: 'honest_block_100',
     iconKey: 'shield_outlined',

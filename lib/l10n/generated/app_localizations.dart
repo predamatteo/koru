@@ -1418,6 +1418,18 @@ abstract class AppLocalizations {
   /// **'Profile active only on:'**
   String get profileEditorWifiActiveOnlyOn;
 
+  /// No description provided for @profileEditorWifiPermissionWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Koru can\'t read the network name, so this profile currently stays active on every network. Android requires the location permission (with location turned on): Koru never reads where you are.'**
+  String get profileEditorWifiPermissionWarning;
+
+  /// No description provided for @profileEditorWifiPermissionAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get profileEditorWifiPermissionAction;
+
   /// No description provided for @profileEditorAddCurrentWifi.
   ///
   /// In en, this message translates to:
@@ -1445,7 +1457,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileEditorWifiSsidReadFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not read current SSID. Ensure Wi-Fi is on and location permission is granted.'**
+  /// **'Could not read the network name. Make sure you are connected to Wi-Fi and that location is allowed and turned on.'**
   String get profileEditorWifiSsidReadFailed;
 
   /// No description provided for @websitesIntro.
@@ -1663,30 +1675,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Setup'**
   String get achievementCategorySetup;
-
-  /// No description provided for @achievementCleanWeekTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Clean week'**
-  String get achievementCleanWeekTitle;
-
-  /// No description provided for @achievementCleanWeekDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Seven days without exceeding any daily limit.'**
-  String get achievementCleanWeekDesc;
-
-  /// No description provided for @achievementIntentions50Title.
-  ///
-  /// In en, this message translates to:
-  /// **'Mindful chooser'**
-  String get achievementIntentions50Title;
-
-  /// No description provided for @achievementIntentions50Desc.
-  ///
-  /// In en, this message translates to:
-  /// **'Log an intention 50 times on the block overlay.'**
-  String get achievementIntentions50Desc;
 
   /// No description provided for @achievementHonestBlock100Title.
   ///

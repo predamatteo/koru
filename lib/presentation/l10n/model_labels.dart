@@ -131,8 +131,6 @@ extension AchievementL10n on Achievement {
   /// l'icona. Un id senza traduzione ricade sull'id stesso: preferibile a un
   /// crash e visibile abbastanza da non passare inosservato in review.
   String title(AppLocalizations l10n) => switch (id) {
-        'clean_week' => l10n.achievementCleanWeekTitle,
-        'intentions_50' => l10n.achievementIntentions50Title,
         'honest_block_100' => l10n.achievementHonestBlock100Title,
         'setup_first_profile' => l10n.achievementFirstProfileTitle,
         'setup_curated' => l10n.achievementCuratedTitle,
@@ -142,8 +140,6 @@ extension AchievementL10n on Achievement {
       };
 
   String description(AppLocalizations l10n) => switch (id) {
-        'clean_week' => l10n.achievementCleanWeekDesc,
-        'intentions_50' => l10n.achievementIntentions50Desc,
         'honest_block_100' => l10n.achievementHonestBlock100Desc,
         'setup_first_profile' => l10n.achievementFirstProfileDesc,
         'setup_curated' => l10n.achievementCuratedDesc,

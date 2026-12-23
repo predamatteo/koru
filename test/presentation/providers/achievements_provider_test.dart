@@ -5,14 +5,10 @@ import 'package:koru/presentation/providers/achievements_provider.dart';
 import '../../_helpers/provider_test_utils.dart';
 
 void main() {
-  group('streaksRepositoryProvider / achievementsRepositoryProvider', () {
+  group('achievementsRepositoryProvider', () {
     test('build wired instances from db (single-shot, identity)', () {
       final h = buildTestContainer();
       addTearDown(h.dispose);
-
-      final streaks1 = h.container.read(streaksRepositoryProvider);
-      final streaks2 = h.container.read(streaksRepositoryProvider);
-      expect(identical(streaks1, streaks2), isTrue);
 
       final ach1 = h.container.read(achievementsRepositoryProvider);
       final ach2 = h.container.read(achievementsRepositoryProvider);
@@ -36,11 +32,12 @@ void main() {
 
       final repo = h.container.read(achievementsRepositoryProvider);
       await repo.unlock('setup_first_profile');
-      await repo.unlock('clean_week');
+      await repo.unlock('setup_curated');
+      await repo.unlock('clean_week'); // ritirato: non va contato
 
       final ids =
           await h.container.read(unlockedAchievementIdsProvider.stream).first;
-      expect(ids, {'setup_first_profile', 'clean_week'});
+      expect(ids, {'setup_first_profile', 'setup_curated'});
     });
   });
 

@@ -770,6 +770,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileEditorWifiActiveOnlyOn => 'Profile active only on:';
 
   @override
+  String get profileEditorWifiPermissionWarning =>
+      'Koru can\'t read the network name, so this profile currently stays active on every network. Android requires the location permission (with location turned on): Koru never reads where you are.';
+
+  @override
+  String get profileEditorWifiPermissionAction => 'Allow';
+
+  @override
   String get profileEditorAddCurrentWifi => 'Add current';
 
   @override
@@ -783,7 +790,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileEditorWifiSsidReadFailed =>
-      'Could not read current SSID. Ensure Wi-Fi is on and location permission is granted.';
+      'Could not read the network name. Make sure you are connected to Wi-Fi and that location is allowed and turned on.';
 
   @override
   String get websitesIntro =>
@@ -905,20 +912,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get achievementCategorySetup => 'Setup';
-
-  @override
-  String get achievementCleanWeekTitle => 'Clean week';
-
-  @override
-  String get achievementCleanWeekDesc =>
-      'Seven days without exceeding any daily limit.';
-
-  @override
-  String get achievementIntentions50Title => 'Mindful chooser';
-
-  @override
-  String get achievementIntentions50Desc =>
-      'Log an intention 50 times on the block overlay.';
 
   @override
   String get achievementHonestBlock100Title => 'Honest block';

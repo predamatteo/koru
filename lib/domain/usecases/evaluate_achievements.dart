@@ -16,8 +16,6 @@ abstract class AchievementsGateway {
 /// con i target del catalogo.
 class AchievementStats {
   const AchievementStats({
-    required this.cleanStreakCurrent,
-    required this.intentionsCount,
     required this.honestBlocksCount,
     required this.profilesCount,
     required this.appsWithLimitsCount,
@@ -25,8 +23,6 @@ class AchievementStats {
     required this.appsWithCustomOverlayCount,
   });
 
-  final int cleanStreakCurrent;
-  final int intentionsCount;
   final int honestBlocksCount;
   final int profilesCount;
   final int appsWithLimitsCount;
@@ -38,10 +34,6 @@ class AchievementStats {
 /// Tenere allineato con [kAchievementCatalog].
 bool _isSatisfied(Achievement a, AchievementStats s) {
   switch (a.id) {
-    case 'clean_week':
-      return s.cleanStreakCurrent >= 7;
-    case 'intentions_50':
-      return s.intentionsCount >= 50;
     case 'honest_block_100':
       return s.honestBlocksCount >= 100;
     case 'setup_first_profile':
@@ -80,10 +72,6 @@ Future<List<Achievement>> evaluateAchievements({
 /// [stats]. Usato dalla UI "All achievements" per le progress bar.
 int achievementProgress(Achievement a, AchievementStats s) {
   switch (a.id) {
-    case 'clean_week':
-      return s.cleanStreakCurrent.clamp(0, 7);
-    case 'intentions_50':
-      return s.intentionsCount.clamp(0, 50);
     case 'honest_block_100':
       return s.honestBlocksCount.clamp(0, 100);
     case 'setup_first_profile':

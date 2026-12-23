@@ -75,8 +75,7 @@ final List<ProviderOrFamily> _koruDataProviders = [
   notificationFilterProvider,
   notificationAccessGrantedProvider,
 
-  // ── Achievement & streak (SQLite) ──────────────────────────────────────
-  streakSnapshotProvider,
+  // ── Achievement (SQLite) ──────────────────────────────────────
   unlockedAchievementIdsProvider,
   achievementStatsProvider,
 
@@ -125,8 +124,7 @@ final List<ProviderOrFamily> _statsScreenProviders = [
   blockTriggeredCountProvider,
   blockSkippedCountProvider,
 
-  // ── Streak & achievement (SQLite) ──────────────────────────────────────
-  streakSnapshotProvider,
+  // ── Achievement (SQLite) ──────────────────────────────────────
   unlockedAchievementIdsProvider,
   achievementStatsProvider,
 ];
