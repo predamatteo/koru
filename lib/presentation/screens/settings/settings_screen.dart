@@ -120,6 +120,11 @@ class SettingsScreen extends ConsumerWidget {
               label: l10n.settingsSectionAbout,
               children: [
                 _Tile(
+                  icon: Icons.save_alt_outlined,
+                  title: l10n.backupTitle,
+                  onTap: () => context.push('/settings/backup'),
+                ),
+                _Tile(
                   icon: Icons.info_outline,
                   title: l10n.aboutTitle,
                   onTap: () => context.push('/settings/about'),

@@ -260,6 +260,66 @@ abstract class AppLocalizations {
   /// **'Permissions'**
   String get settingsSectionPermissions;
 
+  /// No description provided for @backupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get backupTitle;
+
+  /// No description provided for @backupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves your profiles, app limits, muted apps, favorites and appearance to a file. It isn\'t encrypted and includes the sites you block and your Wi-Fi names. History and strict mode aren\'t included.'**
+  String get backupBody;
+
+  /// No description provided for @backupSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a backup'**
+  String get backupSave;
+
+  /// No description provided for @backupRestoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring only adds: your current profiles and limits stay as they are, and a profile with the same name is skipped. Appearance and launcher settings are replaced.'**
+  String get backupRestoreBody;
+
+  /// No description provided for @backupRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from a file'**
+  String get backupRestore;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved'**
+  String get backupSaved;
+
+  /// No description provided for @backupRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Added: {profiles, plural, one{1 profile} other{{profiles} profiles}}, {limits, plural, one{1 limit} other{{limits} limits}}'**
+  String backupRestored(int profiles, int limits);
+
+  /// No description provided for @backupRestoredWithSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Added: {profiles, plural, one{1 profile} other{{profiles} profiles}}, {limits, plural, one{1 limit} other{{limits} limits}}. Already there: {skipped}'**
+  String backupRestoredWithSkipped(int profiles, int limits, int skipped);
+
+  /// No description provided for @backupInvalidFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn\'t a Koru backup this version can read.'**
+  String get backupInvalidFile;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get backupFailed;
+
   /// No description provided for @settingsSectionAbout.
   ///
   /// In en, this message translates to:

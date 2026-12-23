@@ -32,6 +32,39 @@
   "settingsSectionLauncher": "Launcher",
   "settingsSectionDiscipline": "Disciplina",
   "settingsSectionPermissions": "Permessi",
+  "backupTitle": "Backup",
+  "backupBody": "Salva in un file profili, limiti, app silenziate, preferiti e aspetto. Non è cifrato e contiene i siti che blocchi e i nomi delle tue reti Wi-Fi. La cronologia e lo strict mode restano fuori.",
+  "backupSave": "Salva un backup",
+  "backupRestoreBody": "Il ripristino aggiunge soltanto: profili e limiti che hai già restano come sono, e un profilo con lo stesso nome viene saltato. Aspetto e impostazioni del launcher vengono sostituiti.",
+  "backupRestore": "Ripristina da un file",
+  "backupSaved": "Backup salvato",
+  "backupRestored": "Aggiunti: {profiles, plural, one{1 profilo} other{{profiles} profili}}, {limits, plural, one{1 limite} other{{limits} limiti}}",
+  "@backupRestored": {
+    "placeholders": {
+      "profiles": {
+        "type": "int"
+      },
+      "limits": {
+        "type": "int"
+      }
+    }
+  },
+  "backupRestoredWithSkipped": "Aggiunti: {profiles, plural, one{1 profilo} other{{profiles} profili}}, {limits, plural, one{1 limite} other{{limits} limiti}}. Già presenti: {skipped}",
+  "@backupRestoredWithSkipped": {
+    "placeholders": {
+      "profiles": {
+        "type": "int"
+      },
+      "limits": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "backupInvalidFile": "Questo file non è un backup di Koru leggibile da questa versione.",
+  "backupFailed": "Qualcosa è andato storto. Riprova.",
   "settingsSectionAbout": "Informazioni",
   "settingsSectionEmergency": "Emergenza",
   "settingsSetAsDefault": "Imposta come predefinito",

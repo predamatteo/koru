@@ -32,6 +32,39 @@
   "settingsSectionLauncher": "Launcher",
   "settingsSectionDiscipline": "Discipline",
   "settingsSectionPermissions": "Permissions",
+  "backupTitle": "Backup",
+  "backupBody": "Saves your profiles, app limits, muted apps, favorites and appearance to a file. It isn't encrypted and includes the sites you block and your Wi-Fi names. History and strict mode aren't included.",
+  "backupSave": "Save a backup",
+  "backupRestoreBody": "Restoring only adds: your current profiles and limits stay as they are, and a profile with the same name is skipped. Appearance and launcher settings are replaced.",
+  "backupRestore": "Restore from a file",
+  "backupSaved": "Backup saved",
+  "backupRestored": "Added: {profiles, plural, one{1 profile} other{{profiles} profiles}}, {limits, plural, one{1 limit} other{{limits} limits}}",
+  "@backupRestored": {
+    "placeholders": {
+      "profiles": {
+        "type": "int"
+      },
+      "limits": {
+        "type": "int"
+      }
+    }
+  },
+  "backupRestoredWithSkipped": "Added: {profiles, plural, one{1 profile} other{{profiles} profiles}}, {limits, plural, one{1 limit} other{{limits} limits}}. Already there: {skipped}",
+  "@backupRestoredWithSkipped": {
+    "placeholders": {
+      "profiles": {
+        "type": "int"
+      },
+      "limits": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "backupInvalidFile": "This file isn't a Koru backup this version can read.",
+  "backupFailed": "Something went wrong. Try again.",
   "settingsSectionAbout": "About",
   "settingsSectionEmergency": "Emergency",
   "settingsSetAsDefault": "Set as default",
