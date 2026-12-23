@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/koru_colors.dart';
 import '../../../core/constants/layout.dart';
+import '../../../core/constants/profile_types.dart';
 import '../../../data/models/profile_model.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../l10n/model_labels.dart';
 import '../../providers/profile_providers.dart';
 import '../../widgets/koru_pull_to_refresh.dart';
+import '../../widgets/minute_tick_builder.dart';
 import '../../widgets/unlock_challenge_dialog.dart';
 
 class ProfilesListScreen extends ConsumerWidget {
@@ -90,18 +92,39 @@ class _ProfileCard extends ConsumerWidget {
       );
       if (!granted) return;
     }
-    await ref.read(profileRepositoryProvider).toggleProfile(profile.id, enabled);
+    await ref
+        .read(profileRepositoryProvider)
+        .toggleProfile(profile.id, enabled);
   }
 
-  String _buildSubtitle(AppLocalizations l10n) {
+  Future<void> _onPause(BuildContext context, WidgetRef ref) async {
+    final until = await showPausePicker(context);
+    if (until == null || !context.mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final granted = await requireUnlockChallenge(
+      context,
+      ref,
+      action: l10n.profilesActionPause(profile.displayTitleL10n(l10n)),
+    );
+    if (!granted) return;
+    await ref.read(profileRepositoryProvider).setPausedUntil(profile.id, until);
+  }
+
+  String _buildSubtitle(AppLocalizations l10n, {required bool paused}) {
+    if (paused && profile.data.pausedUntil > 0) {
+      final t = DateTime.fromMillisecondsSinceEpoch(profile.data.pausedUntil);
+      return l10n.profilesPausedUntil(_fmt(t.hour * 60 + t.minute));
+    }
     final parts = <String>[profile.dayFlagsLabel(l10n)];
     if (profile.hasTimeCondition && profile.intervals.isNotEmpty) {
       parts.add(
         profile.intervals
             // from == to e' la fascia 24h, non una finestra a lunghezza zero.
-            .map((iv) => iv.fromMinutes == iv.toMinutes
-                ? l10n.profilesAllDay
-                : '${_fmt(iv.fromMinutes)}\u2013${_fmt(iv.toMinutes)}')
+            .map(
+              (iv) => iv.fromMinutes == iv.toMinutes
+                  ? l10n.profilesAllDay
+                  : '${_fmt(iv.fromMinutes)}\u2013${_fmt(iv.toMinutes)}',
+            )
             .join(', '),
       );
     }
@@ -114,8 +137,22 @@ class _ProfileCard extends ConsumerWidget {
     return '$h:$m';
   }
 
+  // Il tick al minuto serve alla pausa: allo scadere la card deve tornare
+  // normale da sola, nessuna scrittura nel DB lo segnala.
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => MinuteTickBuilder(
+    builder: (context, now) => _buildCard(
+      context,
+      ref,
+      paused: profile.isEnabled && profile.isPausedAt(DateTime.now()),
+    ),
+  );
+
+  Widget _buildCard(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool paused,
+  }) {
     // Solo le relazioni attive: una disattivata resta in tabella (es. per le
     // sezioni in-app) ma non blocca l'app. Stesso conteggio dell'editor.
     final appsCount = profile.apps.where((a) => a.isEnabled).length;
@@ -165,9 +202,11 @@ class _ProfileCard extends ConsumerWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    _buildSubtitle(l10n),
-                    style: const TextStyle(
-                      color: KoruColors.textSecondary,
+                    _buildSubtitle(l10n, paused: paused),
+                    style: TextStyle(
+                      color: paused
+                          ? KoruColors.primary
+                          : KoruColors.textSecondary,
                       fontSize: 13,
                       height: 1.3,
                     ),
@@ -183,7 +222,10 @@ class _ProfileCard extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        l10n.profilesAppsBlocked(appsCount).toUpperCase(),
+                        (profile.blockingMode == BlockingMode.allowlist
+                                ? l10n.profilesAppsAllowed(appsCount)
+                                : l10n.profilesAppsBlocked(appsCount))
+                            .toUpperCase(),
                         style: TextStyle(
                           color: KoruColors.textSecondary.withAlpha(200),
                           fontSize: 11,
@@ -192,6 +234,24 @@ class _ProfileCard extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    if (profile.isEnabled)
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: KoruColors.primary,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          minimumSize: const Size(0, 32),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: paused
+                            ? () => ref
+                                  .read(profileRepositoryProvider)
+                                  .setPausedUntil(profile.id, null)
+                            : () => _onPause(context, ref),
+                        child: Text(
+                          paused ? l10n.profilesResume : l10n.profilesPause,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
                     TextButton(
                       style: TextButton.styleFrom(
                         foregroundColor: KoruColors.primary,
@@ -214,6 +274,45 @@ class _ProfileCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Chiede per quanto sospendere un profilo. Ritorna l'istante di ripresa, o
+/// `null` se l'utente ci ripensa. Niente "finché non lo riaccendo": per quello
+/// c'è l'interruttore, e una pausa senza fine è uno spegnimento dimenticato.
+Future<DateTime?> showPausePicker(BuildContext context) {
+  final l10n = AppLocalizations.of(context);
+  final now = DateTime.now();
+  final options = [
+    (l10n.profilesPauseMinutes(15), now.add(const Duration(minutes: 15))),
+    (l10n.profilesPauseMinutes(30), now.add(const Duration(minutes: 30))),
+    (l10n.profilesPauseHours(1), now.add(const Duration(hours: 1))),
+    (l10n.profilesPauseHours(2), now.add(const Duration(hours: 2))),
+    (l10n.profilesPauseRestOfDay, DateTime(now.year, now.month, now.day + 1)),
+  ];
+  return showModalBottomSheet<DateTime>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(l10n.profilesPauseTitle),
+              subtitle: Text(l10n.profilesPauseBody),
+            ),
+            for (final (label, until) in options)
+              ListTile(
+                leading: const Icon(Icons.schedule),
+                title: Text(label),
+                onTap: () => Navigator.of(ctx).pop(until),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _EmojiBadge extends StatelessWidget {

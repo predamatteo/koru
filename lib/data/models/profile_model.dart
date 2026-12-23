@@ -29,7 +29,11 @@ class ProfileModel {
   int get blockingMode => data.blockingMode;
   int get dayFlags => data.dayFlags;
   int get typeCombinations => data.typeCombinations;
-  bool get isPaused => data.pausedUntil != 0;
+
+  /// In pausa in questo istante? Una pausa scaduta non è più una pausa: nessuno
+  /// azzera la colonna allo scadere.
+  bool isPausedAt(DateTime now) =>
+      data.pausedUntil < 0 || data.pausedUntil > now.millisecondsSinceEpoch;
 
   /// Skip ("Apri comunque") concessi per sessione di blocco: -1 illimitati,
   /// 0 nessuno (blocco permanente), >0 il massimo.

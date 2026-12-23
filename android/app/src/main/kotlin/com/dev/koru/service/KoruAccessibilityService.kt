@@ -980,6 +980,7 @@ class KoruAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
         val pkg = event.packageName?.toString() ?: return
+        if (!isObserved(pkg, event.eventType)) return
 
         // Click events: consegnati SOLO mentre una sessione recents è attiva
         // (LauncherRecentsGate abilita typeViewClicked dinamicamente via
@@ -1299,29 +1300,32 @@ class KoruAccessibilityService : AccessibilityService() {
      * checkAppBlocking che — ora dentro la finestra — blocca; restando in Allow
      * ri-arma il confine successivo (catena auto-perpetuante). Se l'utente è
      * uscito, no-op (al rientro scatterà spontaneamente checkAppBlocking).
+     * Vale lo stesso per la fine di una pausa a tempo del profilo.
      *
      * Stesso pattern di [scheduleLimitCheck]. Considera solo i profili abilitati,
-     * non in pausa indeterminata, di tipo TIME e con almeno un giorno scelto
+     * non in pausa indeterminata e con almeno un giorno scelto
      * (non "attivi oggi": una fascia notturna può coprire anche il giorno dopo):
      * gli altri non hanno confini orari rilevanti per pkg.
      */
     private fun scheduleNextWindowBoundaryCheck(pkg: String, snapshot: ProfilesSnapshot) {
         pendingWindowBoundaryChecks.remove(pkg)?.let { mainHandler.removeCallbacks(it) }
 
-        val intervals = snapshot.profiles.asSequence()
-            .filter { p ->
-                p.isEnabled &&
-                    p.pausedUntil >= 0 &&
-                    (p.typeCombinations and PROFILE_TYPE_TIME) != 0 &&
-                    p.dayFlags != 0 &&
-                    snapshot.profileApps[p.id]?.any { it.packageName == pkg && it.isEnabled } == true
-            }
-            .flatMap { (snapshot.profileIntervals[it.id] ?: emptyList()).asSequence() }
-            .toList()
-        if (intervals.isEmpty()) return
-
-        val delayMin =
-            BlockPolicyEvaluator.minutesUntilNextBoundary(currentMinutesOfDay(), intervals) ?: return
+        val now = System.currentTimeMillis()
+        val relevant = snapshot.profiles.filter { p ->
+            p.isEnabled && p.pausedUntil >= 0 && p.dayFlags != 0 &&
+                BlockPolicyEvaluator.targetsApp(
+                    p, snapshot.profileApps[p.id].orEmpty(), pkg,
+                ) { AllowlistScope.canBlock(applicationContext, it) }
+        }
+        val boundaryMs = BlockPolicyEvaluator.minutesUntilNextBoundary(
+            currentMinutesOfDay(),
+            relevant.filter { (it.typeCombinations and PROFILE_TYPE_TIME) != 0 }
+                .flatMap { snapshot.profileIntervals[it.id].orEmpty() },
+        )?.let { it * 60_000L }
+        // La fine di una pausa è un confine come gli altri: chi mette in pausa
+        // per 15 minuti e resta dentro l'app dev'essere fermato al 16esimo.
+        val pauseEndMs = relevant.map { it.pausedUntil - now }.filter { it > 0 }.minOrNull()
+        val delayMs = listOfNotNull(boundaryMs, pauseEndMs).minOrNull() ?: return
 
         val r = object : Runnable {
             override fun run() {
@@ -1339,8 +1343,8 @@ class KoruAccessibilityService : AccessibilityService() {
         pendingWindowBoundaryChecks[pkg] = r
         // +1s di grace per cadere sicuri DENTRO la finestra: isNowInInterval è
         // half-open [from, to), a (from - 1s) saremmo ancora fuori.
-        mainHandler.postDelayed(r, delayMin * 60_000L + 1_000L)
-        Log.d(TAG, "Scheduled window-boundary re-check for $pkg in ${delayMin}min")
+        mainHandler.postDelayed(r, delayMs + 1_000L)
+        Log.d(TAG, "Scheduled boundary re-check for $pkg in ${delayMs / 1000}s")
     }
 
     private fun cancelWindowBoundaryCheck(pkg: String) {
@@ -1930,6 +1934,7 @@ class KoruAccessibilityService : AccessibilityService() {
             currentWifiSsid = getCurrentWifiSsid(snapshot),
             websiteScopeDomain = websiteScopeDomain,
             sectionWireId = sectionWireId,
+            allowlistCanBlock = { AllowlistScope.canBlock(applicationContext, it) },
         )
     }
 
@@ -2523,10 +2528,28 @@ class KoruAccessibilityService : AccessibilityService() {
     /// `false` finche' [applyDynamicPackageFilter] non ha applicato almeno una
     /// volta. Serve perche' il memo `watched == lastWatchedPackages` da solo
     /// salterebbe la PRIMA applicazione quando e' watch-all (`null == null`,
-    /// stato iniziale): senza questo flag un focus attivo all'avvio del service
+    /// stato iniziale): senza questo flag un'allowlist attiva all'avvio del service
     /// non imposterebbe `packageNames = null`.
     @Volatile
     private var filterInitialized = false
+
+    /// Il set ristretto, valorizzato SOLO mentre il filtro è aperto a tutte le
+    /// app (profilo in allowlist). Vedi [isObserved].
+    @Volatile
+    private var narrowSetWhileWatchingAll: Set<String>? = null
+
+    /// Con il filtro aperto arrivano anche gli eventi di tastiera, dialog di
+    /// sistema e servizi vari. Lasciarli passare sporcherebbe
+    /// [lastForegroundPackage] (la tastiera che si apre "diventa" l'app in primo
+    /// piano, e i re-check a tempo si annullano): qui si riproduce il
+    /// comportamento del filtro stretto, più le sole app che l'allowlist può
+    /// davvero bloccare — e di quelle solo i cambi di finestra.
+    private fun isObserved(pkg: String, eventType: Int): Boolean {
+        val narrow = narrowSetWhileWatchingAll ?: return true
+        if (pkg in narrow) return true
+        return eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            AllowlistScope.canBlock(applicationContext, pkg)
+    }
 
     private fun applyDynamicPackageFilter(snapshot: ProfilesSnapshot) {
         try {
@@ -2535,10 +2558,9 @@ class KoruAccessibilityService : AccessibilityService() {
             // osservata anche se non e' in alcun profilo. Letture nel percorso
             // loadProfiles (gia' I/O DB, throttled) — non sul hot path.
             //
-            // Il ramo `null` (watch-all) esisteva per il catch-all del focus /
-            // quick-block, rimosso con la tab Focus: nessuna condizione richiede
-            // più di osservare OGNI app.
-            val watched: Set<String>? = run {
+            // `null` = watch-all: serve ai profili in allowlist, che bloccano
+            // proprio le app che nessuna lista nomina.
+            val narrow: Set<String> = run {
                 val limitPackages = AppUsageLimitsStore.read(applicationContext)
                     .filterValues { it.minutes > 0 }
                     .keys
@@ -2558,6 +2580,9 @@ class KoruAccessibilityService : AccessibilityService() {
                     observationPackages = REEL_COUNTER_PACKAGES,
                 )
             }
+            val watchAll = AllowlistScope.needsWatchAll(snapshot.profiles, snapshot.profileApps)
+            narrowSetWhileWatchingAll = if (watchAll) narrow else null
+            val watched: Set<String>? = if (watchAll) null else narrow
             // Skip se il set non e' cambiato: ricreare AccessibilityServiceInfo
             // forza il system_server a re-validare il manifest e re-bindare
             // il service — operazione non gratuita, va evitata se inutile.
@@ -2589,6 +2614,7 @@ class KoruAccessibilityService : AccessibilityService() {
 
     private fun forceReloadProfiles() {
         Log.i(TAG, "Force reloading profiles")
+        AllowlistScope.invalidate()
         loadProfiles()
         lastForegroundPackage?.let { checkAppBlocking(it, profilesSnapshot.get()) }
     }

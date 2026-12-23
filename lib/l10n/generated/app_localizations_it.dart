@@ -614,6 +614,88 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String profilesAppsAllowed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Solo $count app consentite',
+      one: 'Solo 1 app consentita',
+      zero: 'Nessuna app scelta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profilesPause => 'Pausa';
+
+  @override
+  String get profilesResume => 'Riprendi';
+
+  @override
+  String profilesPausedUntil(String time) {
+    return 'In pausa fino alle $time';
+  }
+
+  @override
+  String get profilesPauseTitle => 'Per quanto tempo?';
+
+  @override
+  String get profilesPauseBody =>
+      'Il profilo si riattiva da solo allo scadere.';
+
+  @override
+  String profilesPauseMinutes(int count) {
+    return '$count minuti';
+  }
+
+  @override
+  String profilesPauseHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ore',
+      one: '1 ora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profilesPauseRestOfDay => 'Per il resto della giornata';
+
+  @override
+  String profilesActionPause(String title) {
+    return 'mettere in pausa «$title»';
+  }
+
+  @override
+  String get profileEditorSectionApps => 'App';
+
+  @override
+  String get profileEditorModeBlock => 'Blocca queste';
+
+  @override
+  String get profileEditorModeAllow => 'Solo queste';
+
+  @override
+  String get profileEditorModeBlockHint =>
+      'Le app che scegli sono bloccate mentre il profilo è attivo.';
+
+  @override
+  String get profileEditorModeAllowHint =>
+      'Tutte le altre app sono bloccate mentre il profilo è attivo. Telefono, sveglie, tastiera e Impostazioni restano sempre disponibili. Senza nessuna app scelta non blocca nulla.';
+
+  @override
+  String get profileEditorModeChanged =>
+      'Salva per scegliere le app: l\'elenco precedente verrà svuotato.';
+
+  @override
+  String get profileEditorActionChangeMode =>
+      'cambiare cosa blocca un profilo acceso';
+
+  @override
+  String get allowedAppsSelectApps => 'App consentite';
+
+  @override
   String profilesActionTurnOff(String title) {
     return 'spegnere «$title»';
   }
@@ -669,9 +751,6 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get profileEditorAllDaySubtitle =>
       'Attivo 24 ore su 24, 00:00 → 00:00';
-
-  @override
-  String get profileEditorSectionBlockedApps => 'App bloccate';
 
   @override
   String get profileEditorAppsSelected => 'App selezionate';

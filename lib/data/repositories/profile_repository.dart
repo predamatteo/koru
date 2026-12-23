@@ -1,6 +1,7 @@
 import 'package:async/async.dart';
 import 'package:drift/drift.dart';
 
+import '../../core/constants/profile_types.dart';
 import '../../domain/entities/blocked_section.dart';
 import '../../platform/profile_channel.dart';
 import '../database/app_database.dart';
@@ -83,9 +84,31 @@ class ProfileRepository {
     final profile = await _db.getProfileById(id);
     if (profile == null) return;
     await _db.updateProfile(
-      profile.toCompanion(true).copyWith(isEnabled: Value(enabled)),
+      // Riaccendere un profilo chiude anche un'eventuale pausa: chi tocca
+      // l'interruttore si aspetta che blocchi da subito.
+      profile.toCompanion(true).copyWith(
+        isEnabled: Value(enabled),
+        pausedUntil: const Value(PausedUntil.notPaused),
+      ),
     );
     await _channel.notifyProfileToggled(profileId: id, enabled: enabled);
+  }
+
+  /// Sospende il profilo fino a [until]; `null` lo riprende subito. Mettere in
+  /// pausa indebolisce la protezione: la sfida la chiede la UI.
+  Future<void> setPausedUntil(int id, DateTime? until) async {
+    final profile = await _db.getProfileById(id);
+    if (profile == null) return;
+    await _db.updateProfile(
+      profile
+          .toCompanion(true)
+          .copyWith(
+            pausedUntil: Value(
+              until?.millisecondsSinceEpoch ?? PausedUntil.notPaused,
+            ),
+          ),
+    );
+    await _channel.notifyProfileChanged(id);
   }
 
   Future<void> deleteProfile(int id) async {
@@ -154,7 +177,12 @@ class ProfileRepository {
 
     await _db.setAppsForProfile(profileId, packageNames);
 
-    for (final pkg in newlyAdded) {
+    // In allowlist le app in elenco sono quelle PERMESSE: bloccarne in
+    // automatico le sezioni sarebbe una sorpresa.
+    final profile = await _db.getProfileById(profileId);
+    final isAllowlist = profile?.blockingMode == BlockingMode.allowlist;
+
+    for (final pkg in isAllowlist ? const <String>{} : newlyAdded) {
       final sections = BlockedSection.forPackage(pkg);
       if (sections.isEmpty) continue;
       await _db.setDefaultBlockedSectionsIfEmpty(

@@ -141,27 +141,20 @@ void main() {
     });
   });
 
-  group('isPaused', () {
-    test('false when pausedUntil == 0', () {
-      expect(ProfileModel(data: buildProfile(pausedUntil: 0)).isPaused,
-          isFalse);
-    });
+  group('isPausedAt', () {
+    final now = DateTime(2026, 1, 1, 12);
+    bool paused(int until) =>
+        ProfileModel(data: buildProfile(pausedUntil: until)).isPausedAt(now);
 
-    test('true when pausedUntil is positive', () {
-      expect(
-        ProfileModel(data: buildProfile(pausedUntil: 1_700_000_000_000))
-            .isPaused,
-        isTrue,
-      );
+    test('0 = mai in pausa', () => expect(paused(0), isFalse));
+    test('nel futuro = in pausa', () {
+      expect(paused(now.millisecondsSinceEpoch + 1), isTrue);
     });
-
-    test('true when pausedUntil is the disabled-by-user sentinel (-1)', () {
-      expect(
-        ProfileModel(
-          data: buildProfile(pausedUntil: PausedUntil.disabledByUser),
-        ).isPaused,
-        isTrue,
-      );
+    test('scaduta = non più in pausa, anche se la colonna resta piena', () {
+      expect(paused(now.millisecondsSinceEpoch), isFalse);
+    });
+    test('sentinella "spento dall\'utente"', () {
+      expect(paused(PausedUntil.disabledByUser), isTrue);
     });
   });
 

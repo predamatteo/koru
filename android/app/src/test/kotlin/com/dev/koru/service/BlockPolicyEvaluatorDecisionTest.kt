@@ -475,4 +475,29 @@ class BlockPolicyEvaluatorDecisionTest {
         assertThat(found?.id).isEqualTo(5)
     }
 
+
+    @Test
+    fun app_allowlist_essentialApp_isNeverBlocked() {
+        val q = query(
+            profiles = listOf(profile(blockingMode = 1)),
+            profileApps = mapOf(1 to listOf(relation(pkg = "com.other"))),
+        )
+        assertThat(BlockPolicyEvaluator.evaluate(q)).isInstanceOf(BlockDecision.Block::class.java)
+        assertThat(BlockPolicyEvaluator.evaluate(q.copy(allowlistCanBlock = { false })))
+            .isEqualTo(BlockDecision.Allow)
+    }
+
+    @Test
+    fun section_allowlist_allowedAppStillHasItsSectionsBlocked() {
+        val d = BlockPolicyEvaluator.evaluate(
+            query(
+                profiles = listOf(profile(blockingMode = 1)),
+                profileApps = mapOf(
+                    1 to listOf(relation(blockedSectionsJson = """["instagram_reels"]""")),
+                ),
+                sectionWireId = "instagram_reels",
+            ),
+        )
+        assertThat((d as BlockDecision.Block).reason).isEqualTo(BlockReason.SECTION_BLOCKED)
+    }
 }

@@ -70,6 +70,12 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
   String _emoji = '🌿';
   int _dayFlags = DayFlags.allDays;
   int _blockingMode = BlockingMode.blocklist;
+
+  /// Modalità salvata. Cambiarla rovescia il senso dell'elenco di app, quindi
+  /// al salvataggio l'elenco riparte da vuoto.
+  int _loadedBlockingMode = BlockingMode.blocklist;
+  bool get _modeChanged =>
+      !widget.isNew && _blockingMode != _loadedBlockingMode;
   int _typeCombinations = ProfileType.time;
 
   /// "Tutto il giorno" e' un'opzione, non il punto di partenza: un profilo
@@ -141,6 +147,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
       _loadedSkipAllowance = profile.skipAllowance;
       _dayFlags = profile.dayFlags;
       _blockingMode = profile.blockingMode;
+      _loadedBlockingMode = profile.blockingMode;
       _typeCombinations = profile.typeCombinations;
       _timeEnabled = ProfileType.hasType(_typeCombinations, ProfileType.time);
       if (profile.intervals.isNotEmpty) {
@@ -369,6 +376,16 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
       );
       if (!granted) return;
       if (!mounted) return;
+      challengePassed = true;
+    }
+    if (!challengePassed && _isEnabled && _modeChanged) {
+      final granted = await requireUnlockChallenge(
+        context,
+        ref,
+        action: AppLocalizations.of(context).profileEditorActionChangeMode,
+      );
+      if (!granted) return;
+      if (!mounted) return;
     }
 
     final repo = ref.read(profileRepositoryProvider);
@@ -388,6 +405,9 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
       );
     } else {
       profileId = widget.profileId!;
+      // PRIMA del cambio di modalità: nell'ordine inverso l'elenco dei bloccati
+      // varrebbe per un istante come elenco dei permessi.
+      if (_modeChanged) await repo.setAppsForProfile(profileId, const []);
       await repo.updateProfileDetails(
         id: profileId,
         title: title,
@@ -728,62 +748,24 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
             ),
             const SizedBox(height: 24),
 
-            // ── Blocked apps ───────────────────────────────────────────
-            _Label(l10n.profileEditorSectionBlockedApps),
+            // ── App ────────────────────────────────────────────────────
+            _Label(l10n.profileEditorSectionApps),
             const SizedBox(height: 10),
-            _Card(
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      color: KoruColors.dangerContainer,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      '$_appsCount',
-                      style: const TextStyle(
-                        color: KoruColors.danger,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      l10n.profileEditorAppsSelected,
-                      style: const TextStyle(
-                        color: KoruColors.textPrimary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: KoruColors.primary,
-                    ),
-                    onPressed: widget.isNew
-                        ? null
-                        : () => context.push(
-                            '/profiles/${widget.profileId}/apps',
-                          ),
-                    child: Text(
-                      l10n.profileEditorConfigure,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
+            _AppsCard(
+              blockingMode: _blockingMode,
+              appsCount: _modeChanged ? 0 : _appsCount,
+              onModeChanged: (m) => setState(() => _blockingMode = m),
+              onConfigure: widget.isNew || _modeChanged
+                  ? null
+                  : () => context.push('/profiles/${widget.profileId}/apps'),
             ),
-            if (widget.isNew)
+            if (widget.isNew || _modeChanged)
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
                 child: Text(
-                  l10n.profileEditorSaveFirst,
+                  widget.isNew
+                      ? l10n.profileEditorSaveFirst
+                      : l10n.profileEditorModeChanged,
                   style: const TextStyle(
                     color: KoruColors.textSecondary,
                     fontSize: 12,
@@ -802,9 +784,9 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                   for (var i = 0; i < BlockedSection.values.length; i++) ...[
                     () {
                       final s = BlockedSection.values[i];
-                      final impliedByFullBlock = _fullyBlockedPkgs.contains(
-                        s.packageName,
-                      );
+                      final impliedByFullBlock =
+                          _blockingMode == BlockingMode.blocklist &&
+                          _fullyBlockedPkgs.contains(s.packageName);
                       return _SectionSwitchRow(
                         section: s,
                         value:
