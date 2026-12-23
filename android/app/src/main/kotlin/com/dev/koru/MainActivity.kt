@@ -10,6 +10,7 @@ import android.util.Log
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
+import com.dev.koru.channels.BackupMethodChannel
 import com.dev.koru.channels.NavigationMethodChannel
 import com.dev.koru.channels.PackageEventsReceiver
 import com.dev.koru.channels.PermissionMethodChannel
@@ -220,6 +221,11 @@ class MainActivity : FlutterActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         PermissionMethodChannel.onRequestPermissionsResult(this, requestCode, grantResults)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (BackupMethodChannel.onActivityResult(this, requestCode, resultCode, data)) return
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onDestroy() {

@@ -25,6 +25,7 @@ import '../../presentation/screens/settings/sub_screens/about_screen.dart';
 import '../../presentation/screens/settings/sub_screens/app_limits_screen.dart';
 import '../../presentation/screens/settings/sub_screens/app_personalization_screen.dart';
 import '../../presentation/screens/settings/sub_screens/backdoor_codes_screen.dart';
+import '../../presentation/screens/settings/sub_screens/backup_screen.dart';
 import '../../presentation/screens/settings/sub_screens/notification_filter_screen.dart';
 import '../../presentation/screens/settings/sub_screens/font_screen.dart';
 import '../../presentation/screens/settings/sub_screens/language_screen.dart';
@@ -322,6 +323,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'unlock-challenge',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) => const UnlockChallengeScreen(),
+                  ),
+                  GoRoute(
+                    path: 'backup',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => const BackupScreen(),
                   ),
                   GoRoute(
                     path: 'overlay-timer',

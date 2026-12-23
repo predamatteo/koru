@@ -91,6 +91,67 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsSectionPermissions => 'Permessi';
 
   @override
+  String get backupTitle => 'Backup';
+
+  @override
+  String get backupBody =>
+      'Salva in un file profili, limiti, app silenziate, preferiti e aspetto. Non è cifrato e contiene i siti che blocchi e i nomi delle tue reti Wi-Fi. La cronologia e lo strict mode restano fuori.';
+
+  @override
+  String get backupSave => 'Salva un backup';
+
+  @override
+  String get backupRestoreBody =>
+      'Il ripristino aggiunge soltanto: profili e limiti che hai già restano come sono, e un profilo con lo stesso nome viene saltato. Aspetto e impostazioni del launcher vengono sostituiti.';
+
+  @override
+  String get backupRestore => 'Ripristina da un file';
+
+  @override
+  String get backupSaved => 'Backup salvato';
+
+  @override
+  String backupRestored(int profiles, int limits) {
+    String _temp0 = intl.Intl.pluralLogic(
+      profiles,
+      locale: localeName,
+      other: '$profiles profili',
+      one: '1 profilo',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      limits,
+      locale: localeName,
+      other: '$limits limiti',
+      one: '1 limite',
+    );
+    return 'Aggiunti: $_temp0, $_temp1';
+  }
+
+  @override
+  String backupRestoredWithSkipped(int profiles, int limits, int skipped) {
+    String _temp0 = intl.Intl.pluralLogic(
+      profiles,
+      locale: localeName,
+      other: '$profiles profili',
+      one: '1 profilo',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      limits,
+      locale: localeName,
+      other: '$limits limiti',
+      one: '1 limite',
+    );
+    return 'Aggiunti: $_temp0, $_temp1. Già presenti: $skipped';
+  }
+
+  @override
+  String get backupInvalidFile =>
+      'Questo file non è un backup di Koru leggibile da questa versione.';
+
+  @override
+  String get backupFailed => 'Qualcosa è andato storto. Riprova.';
+
+  @override
   String get settingsSectionAbout => 'Informazioni';
 
   @override

@@ -2,6 +2,7 @@ package com.dev.koru
 
 import android.app.Activity
 import android.content.Context
+import com.dev.koru.channels.BackupMethodChannel
 import com.dev.koru.channels.BatteryEventChannel
 import com.dev.koru.channels.BlackBoxMethodChannel
 import com.dev.koru.channels.BlockingMethodChannel
@@ -86,6 +87,7 @@ object KoruEngineManager {
         ProfileMethodChannel.register(engine, activity)
         StrictModeMethodChannel.register(engine, activity)
         PermissionMethodChannel.register(engine, activity)
+        BackupMethodChannel.register(engine, activity)
     }
 
     /// EventChannel + method channel context-light → registrati UNA volta sola.
