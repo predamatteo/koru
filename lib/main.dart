@@ -48,7 +48,7 @@ Future<void> main() async {
     ),
   );
 
-  // Allinea l'overlay di blocco nativo (processo :accessibility, che non legge
+  // Allinea l'overlay di blocco nativo (motore nativo, che non legge
   // Hive) alle preferenze salvate: font e durata minima del countdown.
   // Post-first-frame: garantisce che i MethodChannel nativi siano registrati.
   // Fire-and-forget; un fallimento viene recuperato al prossimo cambio o al

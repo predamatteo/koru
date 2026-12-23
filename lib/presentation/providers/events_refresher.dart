@@ -173,7 +173,7 @@ final blockingEventsRefresherProvider = Provider<void>((ref) {
 /// Motivi multipli:
 /// 1. Stats: l'EventChannel di Flutter è in pausa mentre l'app è in
 ///    background (es. utente su Instagram, bloccato dall'overlay e tornato
-///    alla home). Gli eventi di blocking emessi dal processo :accessibility
+///    alla home). Gli eventi di blocking emessi dal motore di blocco nativo
 ///    durante quel periodo si perdono, quindi affidiamoci al segnale
 ///    affidabile dell'app che rientra in foreground.
 /// 2. Lista app installate: il [PackageEventsReceiver] nativo è registrato

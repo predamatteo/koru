@@ -19,8 +19,8 @@ class FontPreferenceNotifier extends Notifier<KoruFont> {
     final hive = ref.read(hiveSettingsServiceProvider);
     await hive.put(HiveKeys.uiStateBox, HiveKeys.activeFontId, font.id);
     state = font;
-    // Propaga il font all'overlay di blocco nativo (gira nel processo
-    // :accessibility, che non legge Hive). Fire-and-forget: un errore del
+    // Propaga il font all'overlay di blocco nativo (gira nel motore
+    // di blocco nativo, che non legge Hive). Fire-and-forget: un errore del
     // channel non deve bloccare il cambio tema lato UI.
     unawaited(
       ref

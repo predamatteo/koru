@@ -8,7 +8,7 @@ import '../../platform/blocking_channel.dart';
 import 'achievements_provider.dart';
 
 /// Mappa `packageName → AppLimitConfig`. Stato canonico persistito nel file
-/// JSON nativo `koru_app_limits.json` (letto dal processo `:accessibility`
+/// JSON nativo `koru_app_limits.json` (letto dal motore di blocco nativo
 /// a ogni apertura app). Il Dart chiama `setAppDailyLimits` per riallineare.
 class AppLimitsNotifier extends AsyncNotifier<Map<String, AppLimitConfig>> {
   @override

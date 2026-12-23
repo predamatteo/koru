@@ -67,7 +67,7 @@ data class NativeWebsiteRule(
  * Drift crea il file con path_provider.getApplicationDocumentsDirectory() che
  * su Android risolve a context.filesDir — accessibile a tutti i processi della
  * stessa app. Non serve cross-process sync custom: SQLite gestisce la
- * concorrenza fra main process e :accessibility process via i fcntl-lock del
+ * concorrenza fra Drift e nativo via i fcntl-lock del
  * rollback journal (vedi invariante journal_mode sotto).
  *
  * ─── INVARIANTI CROSS-RUNTIME (ARCH-04) — leggere prima di toccare ──────────

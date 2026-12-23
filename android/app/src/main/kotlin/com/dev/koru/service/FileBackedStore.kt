@@ -13,7 +13,10 @@ import java.util.concurrent.atomic.AtomicReference
  * modellata sul pattern PROVATO di [BypassStore] (verificato solido da tutti e
  * 3 i reviewer della security review 2026-05-26).
  *
- * Koru gira l'enforcement in due processi (main + `:accessibility`); diversi
+ * NOTA: oggi tutta l'app gira in UN processo (nessun `android:process` nel
+ * manifest), quindi il lock e l'invalidazione su `(mtime,length)` sono una rete
+ * di sicurezza. Il design nasce quando l'enforcement stava in due processi
+ * (main + `:accessibility`) e reggerebbe un ritorno a quella topologia: diversi
  * pezzi di stato (bypass, contatori del cap, focus/quick-block, filtri
  * notifiche) sono letti/scritti da entrambi. `companion object`/static **non**
  * sono condivisi tra processi Android (una JVM per processo), quindi la fonte

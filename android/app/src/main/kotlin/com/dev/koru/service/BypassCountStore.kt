@@ -12,7 +12,7 @@ import org.json.JSONObject
 /**
  * Counter giornaliero dei bypass per-package. Persistito su file in modo
  * cross-process: il main process può leggerlo per UI (es. "bypassed N
- * times today"), il processo `:accessibility` lo incrementa quando
+ * times today"), il motore di blocco nativo lo incrementa quando
  * l'utente conferma il duration picker e lo legge per calcolare la
  * progressive friction (countdown crescente, durate decrescenti).
  *
@@ -29,7 +29,7 @@ import org.json.JSONObject
  * - Prima la cache (`AtomicReference<JSONObject>`) **non si invalidava mai**
  *   (`readCached` ritornava l'istanza cache-ata senza controllare il file):
  *   il conteggio mostrato dal main process restava permanentemente stale
- *   rispetto agli `increment` fatti dal `:accessibility` (CR-04). Ora la cache
+ *   rispetto agli `increment` fatti dal motore nativo (CR-04). Ora la cache
  *   è invalidata su `(mtime,length)`.
  * - Prima [increment]/[reset] mutavano IN PLACE il `JSONObject` condiviso in
  *   cache (`json.put`/`json.remove`) → data race tra i thread/processi (CR-04).

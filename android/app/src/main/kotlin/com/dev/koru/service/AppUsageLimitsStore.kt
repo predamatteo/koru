@@ -5,8 +5,8 @@ import org.json.JSONObject
 
 /**
  * Persistenza cross-process dei limiti giornalieri per-app. Scritto dal main
- * process via MethodChannel, letto da [KoruAccessibilityService] nel processo
- * `:accessibility`.
+ * process via MethodChannel, letto da [KoruAccessibilityService] nel motore
+ * di blocco nativo.
  *
  * File: `filesDir/koru_app_limits.json`. Lo schema supporta due formati:
  *
