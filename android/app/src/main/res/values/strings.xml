@@ -55,6 +55,7 @@
     <string name="koru_overlay_title_website">Website paused</string>
     <string name="koru_overlay_title_app">Take a breath</string>
     <string name="koru_overlay_title_limit">Daily limit reached</string>
+    <string name="koru_overlay_reel_limit">You set yourself %1$d reels a day.</string>
     <string name="koru_overlay_paused_by">paused by “%1$s”</string>
     <string name="koru_overlay_dont_open">Don\'t open %1$s</string>
     <string name="koru_overlay_open">Open %1$s</string>

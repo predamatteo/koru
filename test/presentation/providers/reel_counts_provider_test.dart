@@ -150,4 +150,11 @@ void main() {
       expect(await averageOf(const []), isNull);
     });
   });
+
+  test('loosensReelLimit: solo alzare o togliere il limite', () {
+    expect(loosensReelLimit(50, 100), isTrue);
+    expect(loosensReelLimit(50, 0), isTrue);
+    expect(loosensReelLimit(50, 20), isFalse);
+    expect(loosensReelLimit(0, 100), isFalse);
+  });
 }

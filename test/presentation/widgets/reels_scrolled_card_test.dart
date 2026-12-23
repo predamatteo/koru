@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koru/platform/blocking_channel.dart';
 import 'package:koru/presentation/providers/reel_counts_provider.dart';
 import 'package:koru/presentation/screens/home/widgets/reels_scrolled_card.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../../_helpers/provider_test_utils.dart';
 
@@ -48,6 +49,33 @@ void main() {
       expect(find.text('None today'), findsOneWidget);
       // Nessuna riga per sorgente: a zero non c'è niente da ripartire.
       expect(find.byType(LinearProgressIndicator), findsNothing);
+    });
+
+    testWidgets('abbassare il limite è libero, e passa dal nativo',
+        (tester) async {
+      var limit = 50;
+      final h = buildTestContainer(extra: [
+        reelCountsTodayProvider.overrideWith(
+          (ref) async => const ReelCounts({'INSTAGRAM_REELS': 7}),
+        ),
+        reelCountsWeekProvider.overrideWith((ref) async => const []),
+        dailyReelLimitProvider.overrideWith((ref) async => limit),
+      ]);
+      addTearDown(h.dispose);
+      when(() => h.blocking.setDailyReelLimit(any())).thenAnswer((i) async {
+        limit = i.positionalArguments.first as int;
+        return true;
+      });
+
+      await tester.pumpWidget(_wrap(h.container));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('43 left of 50'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('20 a day'));
+      await tester.pumpAndSettle();
+
+      verify(() => h.blocking.setDailyReelLimit(20)).called(1);
+      expect(find.text('13 left of 20'), findsOneWidget);
     });
 
     testWidgets('resta visibile mentre il conteggio non è ancora arrivato',

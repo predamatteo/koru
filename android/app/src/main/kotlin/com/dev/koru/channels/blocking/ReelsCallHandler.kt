@@ -2,15 +2,16 @@ package com.dev.koru.channels.blocking
 
 import android.app.Activity
 import com.dev.koru.service.ReelCountStore
+import com.dev.koru.service.UiSettingsStore
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 /**
  * Concern: contatore dei reel/short scrollati ([ReelCountStore]).
  *
- * SOLA lettura: chi conta è il motore di enforcement, qui non si incrementa e
- * non si configura nulla. Il contatore non ha più un interruttore — è sempre
- * attivo, quindi Instagram e YouTube sono sempre nel watched-set.
+ * Il conteggio è in SOLA lettura: chi conta è il motore di enforcement, e non ha
+ * un interruttore — Instagram e YouTube sono sempre nel watched-set. L'unica
+ * cosa che si configura da qui è il limite giornaliero.
  */
 internal object ReelsCallHandler : BlockingCallHandler {
 
@@ -23,6 +24,8 @@ internal object ReelsCallHandler : BlockingCallHandler {
     override val methods = setOf(
         "getReelCountsToday",
         "getReelCountsHistory",
+        "getDailyReelLimit",
+        "setDailyReelLimit",
     )
 
     override fun handle(call: MethodCall, result: MethodChannel.Result, activity: Activity) {
@@ -32,6 +35,13 @@ internal object ReelsCallHandler : BlockingCallHandler {
             // (INSTAGRAM_REELS / YOUTUBE_SHORTS). Mappa e non lista di coppie
             // cosi' il Dart puo' leggere una sorgente per chiave senza scorrere.
             "getReelCountsToday" -> result.success(ReelCountStore.todayCounts(ctx))
+
+            "getDailyReelLimit" -> result.success(UiSettingsStore.dailyReelLimit(ctx))
+            "setDailyReelLimit" -> result.success(
+                UiSettingsStore.setDailyReelLimit(
+                    ctx, call.argument<Number>("limit")?.toInt() ?: 0,
+                ),
+            )
 
             // Schema: [{dayStart: Long, counts: {wireId: Int}}], dal giorno piu'
             // recente al piu' vecchio, con i giorni vuoti gia' inclusi a zero.

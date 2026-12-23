@@ -673,6 +673,39 @@
   "@reelsUnit": {
     "placeholders": { "count": { "type": "int" } }
   },
+  "reelsLimitSet": "Set a daily limit",
+  "reelsLimitOf": "{count} left of {limit}",
+  "@reelsLimitOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsLimitReached": "Limit of {limit} reached",
+  "@reelsLimitReached": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsLimitTitle": "Daily reel limit",
+  "reelsLimitBody": "Reels and Shorts count together. Past the limit Koru closes them; the rest of the app stays open. The count is an estimate.",
+  "reelsLimitNone": "No limit",
+  "reelsLimitOption": "{limit} a day",
+  "@reelsLimitOption": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsLimitAction": "loosen your daily reel limit",
+  "reelsLimitSaveFailed": "The limit wasn't saved. Try again.",
   "reelsNoneToday": "None today",
   "reelsNoneTodayWithAverage": "None today — your average is {average}",
   "@reelsNoneTodayWithAverage": {
