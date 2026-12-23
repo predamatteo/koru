@@ -97,7 +97,7 @@ class BackupRepository {
       ],
       'preferences': {
         for (final (box, key) in _prefs.keys)
-          if (_hive.get<Object>(box, key) case final value?) key: value,
+          key: ?_hive.get<Object>(box, key),
       },
     });
   }

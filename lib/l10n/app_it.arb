@@ -652,7 +652,6 @@
   },
   "challengeStartFailed": "Non è stato possibile avviare la verifica. Riprova fra un momento.",
 
-  "commonApply": "Applica",
   "onboardingWelcomeTagline": "Un simbolo maori di crescita interiore.",
   "onboardingWelcomeBody": "Koru è un launcher minimalista e un blocker mindful. Ti aiuta a riprenderti l'attenzione — un respiro alla volta.",
   "onboardingLauncherTitle": "Usa Koru come launcher",
@@ -660,7 +659,7 @@
   "onboardingLauncherCta": "Imposta Koru come launcher predefinito",
   "onboardingLauncherSkipHint": "Oppure salta — Koru funziona bene in entrambi i casi.",
   "onboardingPresetsTitle": "Avvio rapido",
-  "onboardingPresetsBody": "Tocca un preset per creare un profilo già pronto. Puoi modificarlo più avanti.",
+  "onboardingPresetsBody": "Accendine uno e comincia subito a funzionare. Potrai cambiare tutto più avanti.",
   "onboardingPresetAppsCount": "{count, plural, =1{1 app} other{{count} app}}",
   "@onboardingPresetAppsCount": {
     "placeholders": { "count": { "type": "int" } }
@@ -669,6 +668,22 @@
   "presetDeepWork": "Deep Work",
   "presetNoScreenEvening": "Sera senza schermi",
   "onboardingEnterKoru": "Entra in Koru",
+  "onboardingBack": "Indietro",
+  "onboardingPermissionsIntro": "Per bloccare servono questi tre. Koru non usa internet: nulla esce mai dal telefono.",
+  "onboardingPermissionsOptional": "Questi possono aspettare",
+  "onboardingMissingTitle": "Koru non può ancora bloccare",
+  "onboardingMissingBody": "Mancano ancora: {names}. Finché non li concedi nessuna app verrà fermata. Li ritrovi in Impostazioni › Permessi.",
+  "@onboardingMissingBody": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingMissingContinue": "Continua lo stesso",
+  "onboardingMissingStay": "Concedili ora",
+  "onboardingPresetNoApps": "Nessuna delle sue app è installata",
+  "onboardingPresetError": "Non ha funzionato. Riprova.",
   "onboardingSkipForNow": "Salta per ora",
 
   "overlayTakeABreath": "Fai un respiro",

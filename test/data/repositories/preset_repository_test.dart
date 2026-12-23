@@ -128,6 +128,12 @@ void main() {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       channel = _MockProfileChannel();
       when(() => channel.notifyProfileChanged(any())).thenAnswer((_) async {});
+      when(
+        () => channel.notifyProfileToggled(
+          profileId: any(named: 'profileId'),
+          enabled: any(named: 'enabled'),
+        ),
+      ).thenAnswer((_) async {});
       profileRepo = ProfileRepository(db: db, channel: channel);
       repo = PresetRepository(profileRepo);
     });
@@ -161,6 +167,7 @@ void main() {
       expect(row.blockingMode, 0);
       expect(row.typeCombinations, 1);
       expect(row.presetId, 7);
+      expect(row.isEnabled, isTrue, reason: 'un preset scelto parte acceso');
     });
 
     test('inserts every interval declared in the preset', () async {
