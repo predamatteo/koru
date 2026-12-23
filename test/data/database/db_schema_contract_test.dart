@@ -70,16 +70,6 @@ const Map<String, List<String>> kNativeSchemaContract = {
     'to_minutes',
     'is_enabled',
   ],
-  // usage_limits — getUsageLimitsForProfile + updateUsedCount
-  'usage_limits': [
-    'id',
-    'profile_id',
-    'period_type',
-    'limit_type',
-    'last_reset_time',
-    'allowed_count',
-    'used_count',
-  ],
   // website_rules — getWebsiteRulesForProfile + getAllWebsiteRulesForEnabledProfiles
   'website_rules': [
     'id',
@@ -94,15 +84,6 @@ const Map<String, List<String>> kNativeSchemaContract = {
     'profile_id',
     'ssid',
   ],
-  // adult_content_sites — isAdultContentSite
-  'adult_content_sites': [
-    'domain',
-  ],
-  // block_sessions — insertBlockSession
-  'block_sessions': [
-    'name',
-    'timestamp',
-  ],
   // restricted_access_events — insertRestrictedAccessEvent
   'restricted_access_events': [
     'occurred_at',
@@ -110,13 +91,6 @@ const Map<String, List<String>> kNativeSchemaContract = {
     'package_name',
     'event_type',
     'restriction_type',
-  ],
-  // intention_usage_events — insertIntentionEvent
-  'intention_usage_events': [
-    'occurred_at',
-    'day_start_date',
-    'package_name',
-    'intention_name',
   ],
 };
 

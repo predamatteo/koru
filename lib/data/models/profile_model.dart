@@ -8,7 +8,6 @@ class ProfileModel {
     this.apps = const [],
     this.websites = const [],
     this.intervals = const [],
-    this.usageLimits = const [],
     this.wifiSsids = const [],
   });
 
@@ -16,7 +15,6 @@ class ProfileModel {
   final List<AppProfileRelation> apps;
   final List<WebsiteRule> websites;
   final List<Interval> intervals;
-  final List<UsageLimit> usageLimits;
 
   /// Reti a cui il profilo è vincolato; vuota ⇒ nessun vincolo.
   final List<String> wifiSsids;
@@ -39,8 +37,6 @@ class ProfileModel {
 
   bool get hasTimeCondition =>
       ProfileType.hasType(typeCombinations, ProfileType.time);
-  bool get hasUsageLimit =>
-      ProfileType.hasType(typeCombinations, ProfileType.usageLimit);
 
   // `displayTitle`, `modeLabel`, `dayFlagsLabel` e `subtitle` NON stanno qui:
   // sono testo tradotto e questo file non importa Flutter, quindi non pu\u00f2

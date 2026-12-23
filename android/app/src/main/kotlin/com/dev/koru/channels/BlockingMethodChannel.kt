@@ -9,7 +9,6 @@ import com.dev.koru.channels.blocking.LimitsCallHandler
 import com.dev.koru.channels.blocking.NotificationFilterCallHandler
 import com.dev.koru.channels.blocking.RecentsCallHandler
 import com.dev.koru.channels.blocking.ReelsCallHandler
-import com.dev.koru.channels.blocking.ServiceLifecycleCallHandler
 import com.dev.koru.channels.blocking.UsageStatsCallHandler
 import com.dev.koru.channels.blocking.WifiCallHandler
 import io.flutter.embedding.engine.FlutterEngine
@@ -40,7 +39,6 @@ object BlockingMethodChannel {
     /// (la tabella è keyed per method name e [routingTable] verifica che non
     /// ci siano collisioni), ma li teniamo raggruppati per leggibilità.
     private val handlers: List<BlockingCallHandler> = listOf(
-        ServiceLifecycleCallHandler,
         AppInventoryCallHandler,
         UsageStatsCallHandler,
         AppActionsCallHandler,

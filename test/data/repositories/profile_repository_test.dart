@@ -123,7 +123,7 @@ void main() {
 
       test(
           'returns a ProfileModel with all related rows loaded '
-          '(apps/websites/intervals/usageLimits)', () async {
+          '(apps/websites/intervals)', () async {
         final id = await repo.createProfile(
           title: 'Full',
           typeCombinations: ProfileType.time | ProfileType.usageLimit,
@@ -142,13 +142,6 @@ void main() {
                 toMinutes: 1020,
               ),
             );
-        await db.into(db.usageLimits).insert(
-              UsageLimitsCompanion.insert(
-                profileId: id,
-                allowedCount: const Value(30),
-                originalAllowedCount: const Value(30),
-              ),
-            );
 
         final model = await repo.getProfileWithRelations(id);
         expect(model, isNotNull);
@@ -157,7 +150,6 @@ void main() {
             {'com.a', 'com.b'});
         expect(model.websites, hasLength(1));
         expect(model.intervals, hasLength(1));
-        expect(model.usageLimits, hasLength(1));
       });
     });
 

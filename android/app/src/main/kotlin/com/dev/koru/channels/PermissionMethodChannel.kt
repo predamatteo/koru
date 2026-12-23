@@ -76,30 +76,19 @@ object PermissionMethodChannel {
                         openUsageStatsSettings(activity)
                         result.success(null)
                     }
-                    "checkOverlayPermission" -> result.success(Settings.canDrawOverlays(activity))
                     "openOverlaySettings" -> {
                         openOverlaySettings(activity)
                         result.success(null)
-                    }
-                    "checkBatteryOptimization" -> {
-                        val pm = activity.getSystemService(Context.POWER_SERVICE) as PowerManager
-                        result.success(pm.isIgnoringBatteryOptimizations(activity.packageName))
                     }
                     "requestDisableBatteryOptimization" -> {
                         openBatteryOptimizationSettings(activity)
                         result.success(null)
                     }
-                    "checkNotificationListener" -> result.success(isNotificationListenerEnabled(activity))
                     "openNotificationListenerSettings" -> {
                         openNotificationListenerSettings(activity)
                         result.success(null)
                     }
-                    "checkNotificationPermission" -> result.success(areNotificationsEnabled(activity))
                     "requestNotificationPermission" -> requestNotificationPermission(activity, result)
-                    "openAppNotificationSettings" -> {
-                        openAppNotificationSettings(activity)
-                        result.success(null)
-                    }
                     "requestLocationPermission" -> requestLocationPermission(activity, result)
                     "isDefaultLauncher" -> result.success(isDefaultLauncher(activity))
                     "openDefaultLauncherSettings" -> {

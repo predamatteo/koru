@@ -15,12 +15,6 @@ void main() {
       await db.close();
     });
 
-    test('seeds default blocking config on create', () async {
-      final rows = await db.select(db.blockingConfigs).get();
-      expect(rows, hasLength(1));
-      expect(rows.first.id, 'default');
-    });
-
     test('profile CRUD', () async {
       final id = await db.insertProfile(
         ProfilesCompanion.insert(

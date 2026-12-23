@@ -1772,10 +1772,10 @@ class KoruAccessibilityService : AccessibilityService() {
                         )
                     }
                     val now = System.currentTimeMillis()
-                    BlockEventLogger.logBlockSessionAndAccess(
+                    BlockEventLogger.logRestrictedAccess(
                         applicationContext,
-                        sessionName = packageName,
                         packageName = packageName,
+                        eventType = 0, // TRIGGERED
                         restrictionType = BlockingContract.RESTRICTION_TYPE_APP,
                         timestamp = now,
                     )
@@ -2068,10 +2068,10 @@ class KoruAccessibilityService : AccessibilityService() {
                     // PRE-LANCIO: solo layer chirurgico (vedi sopra).
                     silenceMediaFor(packageName, BlockReason.APP_BLOCKED, isForeground = false)
                 }
-                BlockEventLogger.logBlockSessionAndAccess(
+                BlockEventLogger.logRestrictedAccess(
                     applicationContext,
-                    sessionName = packageName,
                     packageName = packageName,
+                    eventType = 0, // TRIGGERED
                     restrictionType = BlockingContract.RESTRICTION_TYPE_APP,
                     timestamp = now,
                 )
@@ -2256,10 +2256,10 @@ class KoruAccessibilityService : AccessibilityService() {
             forceHome = BlockExitPolicy.forceHomeFor(BlockReason.SECTION_BLOCKED),
             blockedPackage = packageName,
         )
-        BlockEventLogger.logBlockSessionAndAccess(
+        BlockEventLogger.logRestrictedAccess(
             applicationContext,
-            sessionName = "$packageName/${detected.wireId}",
             packageName = packageName,
+            eventType = 0, // TRIGGERED
             restrictionType = BlockingContract.RESTRICTION_TYPE_SECTION,
             timestamp = now,
         )
@@ -2378,10 +2378,10 @@ class KoruAccessibilityService : AccessibilityService() {
             // quando la scheda non si è potuta liberare.
             neutralizeTabThenGoHome(packageName, configs)
             val now = System.currentTimeMillis()
-            BlockEventLogger.logBlockSessionAndAccess(
+            BlockEventLogger.logRestrictedAccess(
                 applicationContext,
-                sessionName = detected.domain,
                 packageName = packageName,
+                eventType = 0, // TRIGGERED
                 restrictionType = BlockingContract.RESTRICTION_TYPE_WEBSITE,
                 timestamp = now,
             )

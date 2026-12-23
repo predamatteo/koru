@@ -378,7 +378,13 @@ class LockRunnable(
                             profileIntervals[profile.id] ?: emptyList(),
                         )
                         try {
-                            NativeDatabase.insertBlockSession(context, pkg, System.currentTimeMillis())
+                            NativeDatabase.insertRestrictedAccessEvent(
+                                context,
+                                pkg,
+                                eventType = 0, // TRIGGERED
+                                restrictionType = BlockingContract.RESTRICTION_TYPE_APP,
+                                timestamp = System.currentTimeMillis(),
+                            )
                         } catch (_: Exception) {}
                     }
                     return

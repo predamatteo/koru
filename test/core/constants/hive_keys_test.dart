@@ -37,27 +37,19 @@ void main() {
   group('HiveKeys settings-box keys', () {
     final settingsKeys = <String>{
       HiveKeys.strictModeEnabled,
-      HiveKeys.isLauncherDefault,
       HiveKeys.monochromeEnabled,
       HiveKeys.localeCode,
-      HiveKeys.themeMode,
-      HiveKeys.intentionsMode,
-      HiveKeys.privacyPolicyAccepted,
-      HiveKeys.accessibilityPrivacyAccepted,
-      HiveKeys.lastMoodCheckInDay,
-      HiveKeys.firstInstallTimestamp,
     };
 
     test('all settings keys are unique', () {
       // The Set literal above would dedupe; assert the size matches the
       // expected count to defend against future duplicates.
-      expect(settingsKeys.length, 10);
+      expect(settingsKeys.length, 3);
     });
 
-    test('STRICT_MODE_ENABLED, MONOCHROME_ENABLED, THEME_MODE literals', () {
+    test('STRICT_MODE_ENABLED, MONOCHROME_ENABLED literals', () {
       expect(HiveKeys.strictModeEnabled, 'STRICT_MODE_ENABLED');
       expect(HiveKeys.monochromeEnabled, 'MONOCHROME_ENABLED');
-      expect(HiveKeys.themeMode, 'THEME_MODE');
     });
 
     test('every settings key matches SCREAMING_SNAKE_CASE', () {
@@ -76,31 +68,14 @@ void main() {
     final allKeys = <String>{
       // settings
       HiveKeys.strictModeEnabled,
-      HiveKeys.isLauncherDefault,
       HiveKeys.monochromeEnabled,
       HiveKeys.localeCode,
-      HiveKeys.themeMode,
-      HiveKeys.intentionsMode,
-      HiveKeys.privacyPolicyAccepted,
-      HiveKeys.accessibilityPrivacyAccepted,
-      HiveKeys.lastMoodCheckInDay,
-      HiveKeys.firstInstallTimestamp,
       // onboarding
       HiveKeys.isOnboardingPassed,
-      HiveKeys.isPermissionsPassed,
-      HiveKeys.isDemoPassed,
-      HiveKeys.isPresetApplied,
-      HiveKeys.isLauncherPromptShown,
       // ui_state
       HiveKeys.activeFontId,
-      HiveKeys.activeColorSchemeId,
-      HiveKeys.lastSeenDrawerLetter,
-      HiveKeys.lastTabIndex,
-      HiveKeys.coachmarksDismissed,
       HiveKeys.launcherLeftShortcut,
       HiveKeys.launcherRightShortcut,
-      // cache
-      HiveKeys.appIconCache,
       // hidden apps
       HiveKeys.hiddenApps,
       HiveKeys.renamedApps,

@@ -7,7 +7,6 @@ import com.dev.koru.channels.blocking.LimitsCallHandler
 import com.dev.koru.channels.blocking.NotificationFilterCallHandler
 import com.dev.koru.channels.blocking.RecentsCallHandler
 import com.dev.koru.channels.blocking.ReelsCallHandler
-import com.dev.koru.channels.blocking.ServiceLifecycleCallHandler
 import com.dev.koru.channels.blocking.UsageStatsCallHandler
 import com.dev.koru.channels.blocking.WifiCallHandler
 import com.google.common.truth.Truth.assertThat
@@ -38,10 +37,6 @@ class BlockingMethodChannelRoutingTest {
     /// il Dart-side / un altro runtime si rompe con MissingPluginException o
     /// notImplemented.
     private val expectedWireMethods = setOf(
-        // service lifecycle
-        "startBlockingService",
-        "stopBlockingService",
-        "isBlockingServiceRunning",
         // app inventory
         "getInstalledApps",
         "getInstalledPackageNames",
@@ -89,7 +84,7 @@ class BlockingMethodChannelRoutingTest {
     }
 
     @Test
-    fun routingTable_hasExactly32Methods() {
+    fun routingTable_hasExactly29Methods() {
         // Sentinella sul numero: se un futuro metodo viene aggiunto senza
         // aggiornare questo test, il count diverge e il test fallisce,
         // forzando una rivisitazione consapevole del wire-contract.
@@ -100,18 +95,14 @@ class BlockingMethodChannelRoutingTest {
         // Focus. L'interruttore del contatore reel (is/setReelCounterEnabled)
         // è stato tolto: il conteggio è sempre attivo. +1
         // `grantUsageChallengePass`: l'unico modo in cui l'esito di una sfida
-        // disegnata in Dart raggiunge l'overlay Compose.
-        assertThat(BlockingMethodChannel.routingTable).hasSize(32)
+        // disegnata in Dart raggiunge l'overlay Compose. -3 start/stop/isRunning
+        // del service: mai chiamati da Dart.
+        assertThat(BlockingMethodChannel.routingTable).hasSize(29)
     }
 
     @Test
     fun eachMethod_routesToItsConcernHandler() {
         val table = BlockingMethodChannel.routingTable
-
-        // service lifecycle
-        assertThat(table["startBlockingService"]).isEqualTo(ServiceLifecycleCallHandler)
-        assertThat(table["stopBlockingService"]).isEqualTo(ServiceLifecycleCallHandler)
-        assertThat(table["isBlockingServiceRunning"]).isEqualTo(ServiceLifecycleCallHandler)
 
         // app inventory
         assertThat(table["getInstalledApps"]).isEqualTo(AppInventoryCallHandler)

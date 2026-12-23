@@ -104,24 +104,6 @@ abstract class AppLocalizations {
   /// **'Koru'**
   String get appName;
 
-  /// No description provided for @appTagline.
-  ///
-  /// In en, this message translates to:
-  /// **'A minimalist launcher and mindful blocker to reclaim your attention.'**
-  String get appTagline;
-
-  /// No description provided for @onboardingWelcomeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome to Koru'**
-  String get onboardingWelcomeTitle;
-
-  /// No description provided for @onboardingWelcomeSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Koru is a symbol of inner growth. Take back control of your attention, one breath at a time.'**
-  String get onboardingWelcomeSubtitle;
-
   /// No description provided for @tabHome.
   ///
   /// In en, this message translates to:
@@ -152,35 +134,17 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get commonCancel;
 
-  /// No description provided for @commonConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm'**
-  String get commonConfirm;
-
   /// No description provided for @commonContinue.
   ///
   /// In en, this message translates to:
   /// **'Continue'**
   String get commonContinue;
 
-  /// No description provided for @commonBack.
-  ///
-  /// In en, this message translates to:
-  /// **'Back'**
-  String get commonBack;
-
   /// No description provided for @commonSave.
   ///
   /// In en, this message translates to:
   /// **'Save'**
   String get commonSave;
-
-  /// No description provided for @commonDelete.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete'**
-  String get commonDelete;
 
   /// No description provided for @commonEdit.
   ///
@@ -218,12 +182,6 @@ abstract class AppLocalizations {
   /// **'Remove'**
   String get commonRemove;
 
-  /// No description provided for @commonDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get commonDone;
-
   /// No description provided for @commonClose.
   ///
   /// In en, this message translates to:
@@ -235,18 +193,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get commonRetry;
-
-  /// No description provided for @commonSearch.
-  ///
-  /// In en, this message translates to:
-  /// **'Search'**
-  String get commonSearch;
-
-  /// No description provided for @commonAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get commonAll;
 
   /// No description provided for @commonNone.
   ///

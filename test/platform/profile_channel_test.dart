@@ -57,29 +57,6 @@ void main() {
       expect(calls.first.arguments, {'profileId': 7, 'enabled': false});
     });
 
-    test('setProfilePaused without pausedUntilMs sends null', () async {
-      setMockHandler((_) async => null);
-      await ProfileChannel().setProfilePaused(11);
-      expect(calls.first.method, 'setProfilePaused');
-      expect(calls.first.arguments, {'profileId': 11, 'pausedUntilMs': null});
-    });
-
-    test('setProfilePaused with pausedUntilMs sends value', () async {
-      setMockHandler((_) async => null);
-      await ProfileChannel().setProfilePaused(11, pausedUntilMs: 99999);
-      expect(calls.first.method, 'setProfilePaused');
-      expect(calls.first.arguments,
-          {'profileId': 11, 'pausedUntilMs': 99999});
-    });
-
-    test('syncAll invokes channel method', () async {
-      setMockHandler((_) async => null);
-      await ProfileChannel().syncAll();
-      expect(calls.first.method, 'syncAll');
-      // syncAll has no arguments
-      expect(calls.first.arguments, isNull);
-    });
-
     test('setActiveFontId sends fontId argument', () async {
       setMockHandler((_) async => null);
       await ProfileChannel().setActiveFontId(2);
@@ -99,11 +76,9 @@ void main() {
       final c = ProfileChannel();
       await c.notifyProfileChanged(1);
       await c.notifyProfileToggled(profileId: 2, enabled: true);
-      await c.syncAll();
       expect(calls.map((m) => m.method).toList(), [
         'notifyProfileChanged',
         'notifyProfileToggled',
-        'syncAll',
       ]);
     });
   });

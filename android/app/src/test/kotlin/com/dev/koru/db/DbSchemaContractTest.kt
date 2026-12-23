@@ -75,18 +75,8 @@ class DbSchemaContractTest {
     }
 
     @Test
-    fun getUsageLimitsForProfile_matchesSchema() {
-        assertThat(NativeDatabase.getUsageLimitsForProfile(ctx, profileId)).isEmpty()
-    }
-
-    @Test
     fun getWifiSsidsByProfile_matchesSchema() {
         assertThat(NativeDatabase.getWifiSsidsByProfile(ctx)).isEmpty()
-    }
-
-    @Test
-    fun getWebsiteRulesForProfile_matchesSchema() {
-        assertThat(NativeDatabase.getWebsiteRulesForProfile(ctx, profileId)).isEmpty()
     }
 
     @Test
@@ -96,30 +86,19 @@ class DbSchemaContractTest {
         assertThat(NativeDatabase.getAllWebsiteRulesForEnabledProfiles(ctx)).isEmpty()
     }
 
-    @Test
-    fun isAdultContentSite_matchesSchema() {
-        assertThat(NativeDatabase.isAdultContentSite(ctx, "example.com")).isFalse()
-    }
-
     // ─── write queries (log/usage): stessi nomi colonna, stesso contratto ────
 
     @Test
     fun writeQueries_matchSchema() {
         val now = System.currentTimeMillis()
-        // updateUsedCount tocca usage_limits (UPDATE ... WHERE id = ?).
-        NativeDatabase.updateUsedCount(ctx, limitId = 1, usedCount = 5L)
-        NativeDatabase.insertBlockSession(ctx, "com.foo", now)
         NativeDatabase.insertRestrictedAccessEvent(
             ctx, "com.foo", eventType = 0, restrictionType = 0, timestamp = now,
         )
-        NativeDatabase.insertIntentionEvent(ctx, "com.foo", "Work", now)
 
         // Verifica che gli INSERT siano davvero atterrati nelle colonne giuste
         // (non solo "non ha lanciato"): un INSERT con colonna sbagliata
         // fallirebbe sopra, ma confermiamo anche il round-trip.
-        countRows(DbSchema.BlockSessions.TABLE).let { assertThat(it).isEqualTo(1) }
         countRows(DbSchema.RestrictedAccessEvents.TABLE).let { assertThat(it).isEqualTo(1) }
-        countRows(DbSchema.IntentionUsageEvents.TABLE).let { assertThat(it).isEqualTo(1) }
     }
 
     // ─── helpers ─────────────────────────────────────────────────────────────
@@ -145,13 +124,9 @@ class DbSchemaContractTest {
             db.execSQL(createTable(DbSchema.Profiles.TABLE, profileColumns()))
             db.execSQL(createTable(DbSchema.AppProfileRelations.TABLE, appRelationColumns()))
             db.execSQL(createTable(DbSchema.Intervals.TABLE, intervalColumns()))
-            db.execSQL(createTable(DbSchema.UsageLimits.TABLE, usageLimitColumns()))
             db.execSQL(createTable(DbSchema.WebsiteRules.TABLE, websiteRuleColumns()))
             db.execSQL(createTable(DbSchema.WifiNetworks.TABLE, wifiColumns()))
-            db.execSQL(createTable(DbSchema.AdultContentSites.TABLE, adultColumns()))
-            db.execSQL(createTable(DbSchema.BlockSessions.TABLE, blockSessionColumns()))
             db.execSQL(createTable(DbSchema.RestrictedAccessEvents.TABLE, raeColumns()))
-            db.execSQL(createTable(DbSchema.IntentionUsageEvents.TABLE, iueColumns()))
         } finally {
             db.close()
         }
@@ -177,25 +152,14 @@ class DbSchemaContractTest {
         listOf(ID, PROFILE_ID, FROM_MINUTES, TO_MINUTES, IS_ENABLED)
     }
 
-    private fun usageLimitColumns() = with(DbSchema.UsageLimits) {
-        listOf(ID, PROFILE_ID, PERIOD_TYPE, LIMIT_TYPE, LAST_RESET_TIME, ALLOWED_COUNT, USED_COUNT)
-    }
-
     private fun websiteRuleColumns() = with(DbSchema.WebsiteRules) {
         listOf(ID, PROFILE_ID, NAME, BLOCKING_TYPE, IS_ANYWHERE_IN_URL, IS_ENABLED)
     }
 
     private fun wifiColumns() = with(DbSchema.WifiNetworks) { listOf(PROFILE_ID, SSID) }
 
-    private fun adultColumns() = with(DbSchema.AdultContentSites) { listOf(DOMAIN) }
-
-    private fun blockSessionColumns() = with(DbSchema.BlockSessions) { listOf(NAME, TIMESTAMP) }
-
     private fun raeColumns() = with(DbSchema.RestrictedAccessEvents) {
         listOf(OCCURRED_AT, DAY_START_DATE, PACKAGE_NAME, EVENT_TYPE, RESTRICTION_TYPE)
     }
 
-    private fun iueColumns() = with(DbSchema.IntentionUsageEvents) {
-        listOf(OCCURRED_AT, DAY_START_DATE, PACKAGE_NAME, INTENTION_NAME)
-    }
 }

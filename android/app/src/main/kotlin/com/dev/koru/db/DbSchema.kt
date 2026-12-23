@@ -88,17 +88,6 @@ object DbSchema {
         const val IS_ENABLED = "is_enabled"
     }
 
-    object UsageLimits {
-        const val TABLE = "usage_limits"
-        const val ID = "id"
-        const val PROFILE_ID = "profile_id"
-        const val PERIOD_TYPE = "period_type"
-        const val LIMIT_TYPE = "limit_type"
-        const val LAST_RESET_TIME = "last_reset_time"
-        const val ALLOWED_COUNT = "allowed_count"
-        const val USED_COUNT = "used_count"
-    }
-
     object WebsiteRules {
         const val TABLE = "website_rules"
         const val ID = "id"
@@ -115,17 +104,6 @@ object DbSchema {
         const val SSID = "ssid"
     }
 
-    object AdultContentSites {
-        const val TABLE = "adult_content_sites"
-        const val DOMAIN = "domain"
-    }
-
-    object BlockSessions {
-        const val TABLE = "block_sessions"
-        const val NAME = "name"
-        const val TIMESTAMP = "timestamp"
-    }
-
     object RestrictedAccessEvents {
         const val TABLE = "restricted_access_events"
         const val OCCURRED_AT = "occurred_at"
@@ -135,11 +113,4 @@ object DbSchema {
         const val RESTRICTION_TYPE = "restriction_type"
     }
 
-    object IntentionUsageEvents {
-        const val TABLE = "intention_usage_events"
-        const val OCCURRED_AT = "occurred_at"
-        const val DAY_START_DATE = "day_start_date"
-        const val PACKAGE_NAME = "package_name"
-        const val INTENTION_NAME = "intention_name"
-    }
 }

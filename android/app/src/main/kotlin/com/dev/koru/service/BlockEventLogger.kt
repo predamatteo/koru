@@ -9,7 +9,7 @@ import org.json.JSONObject
 
 /**
  * Bookkeeping degli eventi di blocco: scrittura su DB
- * ([NativeDatabase.insertBlockSession] / [NativeDatabase.insertRestrictedAccessEvent])
+ * ([NativeDatabase.insertRestrictedAccessEvent])
  * + emissione sull'event-channel verso Flutter ([ServiceEventChannel]).
  *
  * ## Perche' esiste (ARCH-05)
@@ -38,7 +38,7 @@ object BlockEventLogger {
     // --- DB bookkeeping ------------------------------------------------------
 
     /**
-     * Logga un solo `restricted_access_event` (nessuna block-session).
+     * Logga un solo `restricted_access_event`.
      * Replica i call site "solo restricted-access" del dispatcher.
      */
     fun logRestrictedAccess(
@@ -53,34 +53,6 @@ object BlockEventLogger {
                 context,
                 packageName,
                 eventType = eventType,
-                restrictionType = restrictionType,
-                timestamp = timestamp,
-            )
-        } catch (_: Exception) {}
-    }
-
-    /**
-     * Logga una block-session + un `restricted_access_event` di tipo TRIGGERED
-     * (eventType=0), nello STESSO try/catch dell'inline originale: se la prima
-     * insert lancia, la seconda viene saltata (comportamento preservato).
-     *
-     * @param sessionName il `name` della block-session: il package per
-     *   app/focus, `"$package/$wireId"` per le sezioni, il dominio per i siti
-     *   (deciso dal chiamante, come prima).
-     */
-    fun logBlockSessionAndAccess(
-        context: Context,
-        sessionName: String,
-        packageName: String,
-        restrictionType: Int,
-        timestamp: Long,
-    ) {
-        try {
-            NativeDatabase.insertBlockSession(context, sessionName, timestamp)
-            NativeDatabase.insertRestrictedAccessEvent(
-                context,
-                packageName,
-                eventType = 0, // TRIGGERED
                 restrictionType = restrictionType,
                 timestamp = timestamp,
             )

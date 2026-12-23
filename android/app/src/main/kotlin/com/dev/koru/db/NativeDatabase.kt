@@ -51,16 +51,6 @@ data class NativeInterval(
     val isEnabled: Boolean,
 )
 
-data class NativeUsageLimit(
-    val id: Int,
-    val profileId: Int,
-    val periodType: Int,
-    val limitType: Int,
-    val lastResetTime: Long,
-    val allowedCount: Long,
-    val usedCount: Long,
-)
-
 data class NativeWebsiteRule(
     val id: Int,
     val profileId: Int,
@@ -273,39 +263,6 @@ object NativeDatabase {
         return out
     }
 
-    fun getUsageLimitsForProfile(context: Context, profileId: Int): List<NativeUsageLimit> {
-        val database = open(context)
-        val out = mutableListOf<NativeUsageLimit>()
-        val t = DbSchema.UsageLimits
-        database.rawQuery(
-            "SELECT ${t.ID}, ${t.PROFILE_ID}, ${t.PERIOD_TYPE}, ${t.LIMIT_TYPE}, " +
-                "${t.LAST_RESET_TIME}, ${t.ALLOWED_COUNT}, ${t.USED_COUNT} " +
-                "FROM ${t.TABLE} WHERE ${t.PROFILE_ID} = ?",
-            arrayOf(profileId.toString())
-        ).use { c ->
-            while (c.moveToNext()) {
-                out.add(NativeUsageLimit(c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getLong(4), c.getLong(5), c.getLong(6)))
-            }
-        }
-        return out
-    }
-
-    fun updateUsedCount(context: Context, limitId: Int, usedCount: Long) {
-        val t = DbSchema.UsageLimits
-        open(context).execSQL(
-            "UPDATE ${t.TABLE} SET ${t.USED_COUNT} = ? WHERE ${t.ID} = ?",
-            arrayOf(usedCount, limitId)
-        )
-    }
-
-    fun insertBlockSession(context: Context, name: String, timestamp: Long) {
-        val t = DbSchema.BlockSessions
-        open(context).execSQL(
-            "INSERT INTO ${t.TABLE} (${t.NAME}, ${t.TIMESTAMP}) VALUES (?, ?)",
-            arrayOf(name, timestamp)
-        )
-    }
-
     /**
      * Event type: 0 = BLOCK_TRIGGERED, 1 = BLOCK_SKIPPED.
      *
@@ -339,35 +296,6 @@ object NativeDatabase {
         )
     }
 
-    /**
-     * Log di una intention scelta dall'utente sull'overlay di blocco.
-     *
-     * **Senza chiamanti in produzione**: il prompt "Why are you opening it?" è
-     * stato tolto dall'overlay, quindi oggi questa scrive solo dal test del
-     * contratto di schema. Resta perché la tabella `intention_usage_events`
-     * resta nello schema Drift — toglierla sarebbe una migrazione — ed è quel
-     * test a garantire che le colonne lette dal nativo esistano ancora.
-     */
-    fun insertIntentionEvent(
-        context: Context,
-        packageName: String,
-        intentionName: String,
-        timestamp: Long,
-    ) {
-        val cal = java.util.Calendar.getInstance().apply { timeInMillis = timestamp }
-        val y = cal.get(java.util.Calendar.YEAR).toString().padStart(4, '0')
-        val m = (cal.get(java.util.Calendar.MONTH) + 1).toString().padStart(2, '0')
-        val d = cal.get(java.util.Calendar.DAY_OF_MONTH).toString().padStart(2, '0')
-        val dayKey = "$y-$m-$d"
-        val t = DbSchema.IntentionUsageEvents
-        open(context).execSQL(
-            "INSERT INTO ${t.TABLE} " +
-                "(${t.OCCURRED_AT}, ${t.DAY_START_DATE}, ${t.PACKAGE_NAME}, ${t.INTENTION_NAME}) " +
-                "VALUES (?, ?, ?, ?)",
-            arrayOf(timestamp, dayKey, packageName, intentionName),
-        )
-    }
-
     /// SSID WiFi vincolate per ogni profilo: profileId → Set<ssid>.
     /// Profilo senza entry → nessun vincolo wifi.
     fun getWifiSsidsByProfile(context: Context): Map<Int, Set<String>> {
@@ -380,22 +308,6 @@ object NativeDatabase {
                 val pid = c.getInt(0)
                 val ssid = c.getString(1)
                 out.getOrPut(pid) { mutableSetOf() }.add(ssid)
-            }
-        }
-        return out
-    }
-
-    fun getWebsiteRulesForProfile(context: Context, profileId: Int): List<NativeWebsiteRule> {
-        val out = mutableListOf<NativeWebsiteRule>()
-        val t = DbSchema.WebsiteRules
-        open(context).rawQuery(
-            "SELECT ${t.ID}, ${t.PROFILE_ID}, ${t.NAME}, ${t.BLOCKING_TYPE}, " +
-                "${t.IS_ANYWHERE_IN_URL}, ${t.IS_ENABLED} " +
-                "FROM ${t.TABLE} WHERE ${t.PROFILE_ID} = ? AND ${t.IS_ENABLED} = 1",
-            arrayOf(profileId.toString())
-        ).use { c ->
-            while (c.moveToNext()) {
-                out.add(NativeWebsiteRule(c.getInt(0), c.getInt(1), c.getString(2), c.getInt(3), c.getInt(4) == 1, c.getInt(5) == 1))
             }
         }
         return out
@@ -421,16 +333,5 @@ object NativeDatabase {
             }
         }
         return result
-    }
-
-    fun isAdultContentSite(context: Context, domain: String): Boolean {
-        val d = domain.removePrefix("www.")
-        val t = DbSchema.AdultContentSites
-        open(context).rawQuery(
-            "SELECT EXISTS(SELECT 1 FROM ${t.TABLE} WHERE ${t.DOMAIN} = ? OR ${t.DOMAIN} = ?)",
-            arrayOf(d, "www.$d")
-        ).use { c ->
-            return c.moveToNext() && c.getInt(0) == 1
-        }
     }
 }
