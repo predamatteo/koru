@@ -29,15 +29,14 @@ once you've done what you came to do.
 Instead of generic screen-time limits buried three menus deep, Koru lets
 you build **profiles** — context-aware rules that say *"between 9 and 17
 on weekdays, Instagram is closed, and if I try to open it I have to wait
-10 seconds and write a reason."* The profile turns itself on and off
+before I can go in — and only so many times."* The profile turns itself on and off
 without you having to think about it.
 
 ## What's inside
 
 ### A launcher that gets out of the way
 
-- **Round analog-style home** with a battery ring around the clock, weather
-  glance, and the date.
+- **A quiet home**: the time, the date, and the apps you chose.
 - **A–Z app drawer** with a haptic fast-scroller and search.
 - **Reorderable favorites** so the four or five apps you actually use are
   one tap away — everything else is one swipe further.
@@ -46,20 +45,19 @@ without you having to think about it.
 
 ### Mindful blocking, not punitive blocking
 
-- **Profiles** combine four conditions with bitmask logic:
-  *time window* + *day of week* + *daily usage limit* + *manual toggle*.
-  A profile fires when its conditions match — no global on/off switch
-  needed.
+- **Profiles** turn on by themselves: *time windows*, *days of the week*
+  and *Wi-Fi network*, plus a manual toggle and a timed pause.
+- **Daily limits** per app, and a daily cap on reels that closes Reels
+  and Shorts while leaving the rest of the app open.
 - **Blocklist or allowlist** per profile. Block five apps, or allow only
-  three.
-- **Per-app overlay designer.** For each (app × profile) pair you choose
-  the overlay background color, the message ("Is this worth your next
-  ten minutes?"), the countdown length, and what bypass behavior — if
-  any — you allow.
-- **Mindful intentions.** Before unlocking a blocked app you pick a
-  reason from a short list ("checking a message", "looking something up",
-  "just curious"). The reason is logged. Over a week you can see your own
-  patterns.
+  three (calls, alarms, keyboard and Settings are never blocked).
+- **Block screen designer.** For each app in a profile you choose the
+  color, the message ("Is this worth your next ten minutes?"), the
+  countdown length, and whether it can be bypassed at all.
+- **Per-profile extras**: mute the notifications of blocked apps, block
+  the best-known adult sites, block browsers Koru can't read.
+- **Unlock challenge.** Loosening a protection means rebuilding a short
+  sequence of symbols from memory. Tightening one is always free.
 
 <p align="center">
   <img src="screenshots/koru_profiles_new.png" width="280" alt="Profiles list"/>
@@ -77,7 +75,7 @@ the Accessibility service and hides the parts of the UI that pull you in:
 
 ### Browser URL blocking
 
-Blocks distracting domains across **40+ browsers** (Chrome, Firefox, Brave,
+Blocks distracting domains across **30+ browsers** (Chrome, Firefox, Brave,
 Samsung Internet, Opera, Edge, DuckDuckGo, Vivaldi, Kiwi, Mi Browser…) by
 reading the URL bar through the Accessibility service. No DNS hack, no VPN,
 no certificate install — and it works inside private/incognito tabs.
@@ -102,9 +100,9 @@ For when you know you'll try to wriggle out:
 A weekly view of:
 
 - **Interventions** — how many times an overlay caught you
-- **Skipped blocks** — how many times you bypassed (and why)
-- **Top distractions** and **top intentions** of the week
-- An optional **daily mood check-in**
+- **Skipped blocks** — how many times you bypassed
+- **Top distractions** of the week
+- **Reels scrolled** today, against your average
 
 ### Three ready-made presets
 
@@ -113,8 +111,7 @@ shipped in `assets/presets/`:
 
 - **Mindful Morning** — social apps locked until 09:00
 - **Deep Work** — distractors blocked weekdays 09:00 – 17:00
-- **No Screen Evening** — everything except phone, maps, and music
-  closes at 21:00
+- **No Screen Evening** — social, video and chat apps closed 22:00 – 07:00
 
 ---
 
@@ -128,26 +125,25 @@ deep Android integration are in Kotlin and talk to Flutter through
 ```
 lib/                                Dart side
 ├── core/         theme, router, DI, constants
-├── data/         Drift (SQLite, 21 tables) + Hive (KV)
+├── data/         Drift (SQLite) + Hive (KV)
 ├── domain/       entities, use-cases
 ├── platform/     facades over MethodChannels
 └── presentation/ Riverpod providers, screens, widgets
 
 android/app/src/main/kotlin/com/dev/koru/   Kotlin side
 ├── service/      AccessibilityService + foreground blocking engine
-├── browser/      URL extraction across 40+ browsers
+├── browser/      URL extraction across 30+ browsers
 ├── content/      Instagram / YouTube in-app section detection
 ├── strictmode/   Device Admin enforcer + rotating backdoor codes
 ├── notification/ NotificationListener filter
-└── channels/     5 MethodChannel + EventChannel bridges
+└── channels/     MethodChannel + EventChannel bridges
 ```
 
 The blocking engine is event-driven (Accessibility events), with a
 foreground-service polling loop as a backup for OEMs that throttle
-Accessibility. Cross-process state (usage counters, notification
-filters) is stored in file-backed stores readable from the
-`:accessibility` process, so the overlay can decide what to do without
-waking the main Flutter isolate.
+Accessibility. State the engine needs at any moment (limits, bypasses,
+notification filters) lives in small file-backed stores, so the overlay
+can decide what to do without waking the Flutter isolate.
 
 ## Tech stack
 
@@ -156,7 +152,6 @@ waking the main Flutter isolate.
 - **GoRouter 14.8** — navigation
 - **Drift 2.22** — typed SQLite
 - **hive_ce 2.10** — fast KV storage
-- **fl_chart 0.70** — analytics charts
 - **Jetpack Compose** — native overlay UI
 - **AndroidX Security Crypto** — Keystore-backed encrypted prefs for
   Strict Mode state
@@ -186,17 +181,16 @@ Everything Koru does happens on-device.
 - **No account.** No sign-up, no email, no cloud.
 - **No analytics, no telemetry, no crash reporters.**
 - **No network calls.** There is no networking code anywhere in this
-  repository — no HTTP client, no sockets, no SDK that phones home.
-  `INTERNET` is currently declared in the manifest but never used; it is
-  slated for removal so that the claim is verifiable from the manifest
-  alone.
+  repository — no HTTP client, no sockets, no SDK that phones home. The
+  release build doesn't even ask for the `INTERNET` permission, so you can
+  check the claim from the manifest alone.
 - **No ads, ever. No tracking. No subscription.** Koru is funded, if at
   all, by an optional one-time Pro unlock. Everything that makes the
   launcher a launcher stays free.
 
-Your blocklists, your overlays, your intentions, your mood check-ins:
-all of it lives in a SQLite file and a few Hive boxes inside the app's
-private storage. Uninstall the app and it is gone.
+Your blocklists, your overlays, your statistics: all of it lives in a SQLite file and a few Hive boxes inside the app's
+private storage. Uninstall the app and it is gone — unless you saved a
+backup file, which goes only where you put it.
 
 ## License
 

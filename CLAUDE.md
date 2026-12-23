@@ -66,9 +66,8 @@ drive `adb install` directly (e.g. installing a prebuilt APK).
 
 ### Code generation (REQUIRED after touching generated sources)
 
-Drift tables/DAOs, Freezed models, Riverpod `@riverpod` providers, and Hive
-adapters are all code-generated (`*.g.dart`, `*.freezed.dart`). After editing any
-table, DAO, `@freezed` class, `@riverpod` provider, or Hive type, regenerate:
+Drift tables and DAOs are code-generated (`*.g.dart`); nothing else is. After
+editing a table or DAO, regenerate:
 
 ```sh
 dart run build_runner build --delete-conflicting-outputs
@@ -119,14 +118,16 @@ Both are constructed in `main.dart` and injected into `ProviderScope` overrides.
 
 ### Native enforcement (Kotlin, under `android/app/src/main/kotlin/com/dev/koru/`)
 
-The blocking engine runs **outside the Flutter process**:
+The blocking engine runs **outside the Flutter engine** but in the **same
+process** (there is no `:accessibility` process), so a process kill takes down
+both:
 
 - `service/KoruAccessibilityService.kt` — primary engine. Event-driven on
   `TYPE_WINDOW_STATE_CHANGED`; when a blocked app surfaces under an active profile it
   shows a native Compose overlay (`service/OverlayManager` + `service/OverlayView`)
   and performs `GLOBAL_ACTION_HOME`. Reads profile state via an atomic
   `ProfilesSnapshot` published with `AtomicReference`.
-- `service/LockForegroundService.kt` — **backup** polling loop in the main process,
+- `service/LockForegroundService.kt` — **backup** polling loop,
   so enforcement survives OEMs (ColorOS/MIUI/Samsung) killing the AccessibilityService.
 - `channels/` — Flutter MethodChannel/EventChannel handlers. `BlockingMethodChannel`
   delegates to focused handlers under `channels/blocking/`.
@@ -174,7 +175,7 @@ the platform channels.
 Two things to keep in mind when touching it:
 
 1. **Parity with the Flutter UI is a contract, not a nicety.** `UsageWidgetModel`
-   is a 1:1 port of `_fmtDurationMs` (`statistics_screen.dart`),
+   is a 1:1 port of `_fmtDurationMs` (`statistics_widgets.dart`, a `part` of `statistics_screen.dart`),
    `usageTodayMinutesProvider` (`app_limits_provider.dart`) and the bar-colour
    logic of `_LimitRow` (`today_limits_card.dart`). `UsageWidgetModelTest` is the
    only place that check lives — change a formatter on the Dart side and that
@@ -187,7 +188,7 @@ Two things to keep in mind when touching it:
    HandlerThread. Do not add a polling loop — see the battery audit constraints in
    `LockRunnable.checkAndBlock`.
 
-### The reel counter (observation, not enforcement)
+### The reel counter
 
 Instagram Reels / YouTube Shorts swipes are counted from `TYPE_VIEW_SCROLLED`
 events. There is no API for "a reel was swiped": the count is **inferred** from
@@ -198,7 +199,8 @@ Three things that break it silently, in order of likelihood:
 1. **View-ids.** The scroll only counts if `event.source`'s `viewIdResourceName`
    is in `REELS_PAGER` / `SHORTS_PAGER` (`res/raw/*_view_ids.json`). An Instagram
    or YouTube update that renames those ids takes the counter to zero with no
-   error. The JSONs are hot-updatable for exactly this reason.
+   error. The ids live in JSON so that a fix is a one-line edit, but they ship
+   inside the APK: it still takes a new build.
 2. **The watched set.** IG/YT reach the service only because
    `WatchedPackageCalculator` gets them via `observationPackages`. That is
    now unconditional — the counter has no off switch — so drop it and the
@@ -211,6 +213,35 @@ Three things that break it silently, in order of likelihood:
 Counts live in `ReelCountStore` (a `FileBackedStore`, write-behind: a process
 kill can lose a handful). Never move them into Drift — the widget reads them and
 must stay Drift-free.
+
+The count itself is observation; the only enforcement on top of it is the
+optional **daily reel limit** (`UiSettingsStore.dailyReelLimit`, 0 = none, the
+native file is its only copy). `enforceReelLimit` runs after each counted reel
+and when the viewer opens; its bypass has its own scope, so skipping the limit
+never opens a section blocked by a profile. If the view-ids break, the limit
+stops working together with the counter.
+
+### Profile rules that are easy to get wrong
+
+- **Allowlist** (`blockingMode == 1`): a relation row means *allowed*. What may
+  be blocked is decided by `AllowlistScope.canBlock` (never phone, alarms,
+  keyboards, Settings, launchers), and an active allowlist makes the service
+  watch every package. Ask `BlockPolicyEvaluator.targetsApp`, never the
+  relation list directly.
+- **Pause** (`pausedUntil`) ends without any event: the boundary re-check in
+  `scheduleNextWindowBoundaryCheck` is what re-blocks an app already open.
+- **Adult sites / unsupported browsers** are translated into ordinary website
+  rules and app relations by `ProfileExtraRules` when the snapshot is loaded.
+  Don't add branches for them to the evaluator.
+- **`block_notifications`** has a SQL default of `true` for historical reasons:
+  every insert must pass the value explicitly.
+
+### Backup
+
+`BackupRepository` writes a JSON file through `com.koru/backup` (system file
+picker). **Restore only adds**: it never replaces, disables or loosens an
+existing protection, because a hand-made file would otherwise be a way around
+the unlock challenge. Keep that property when adding something to the file.
 
 ### The unlock challenge
 
@@ -330,7 +361,7 @@ Four things bite here:
    mappings live in `presentation/l10n/model_labels.dart` (profiles, day flags,
    achievements, blocked sections, statistics periods). Same rule that already
    applied to `Achievement.iconKey`.
-3. **`_fmtDurationMs` in `statistics_screen.dart` is deliberately NOT
+3. **`_fmtDurationMs` in `statistics_widgets.dart` is deliberately NOT
    localized** — `h`/`m` read the same in both languages, and it has a 1:1
    parity contract with `UsageWidgetModel` on the Kotlin side, which resolves
    its strings from `res/values*` and cannot follow a change made here.
