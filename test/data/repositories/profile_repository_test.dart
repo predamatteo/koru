@@ -4,6 +4,7 @@ import 'package:koru/core/constants/day_flags.dart';
 import 'package:koru/core/constants/profile_types.dart';
 import 'package:koru/data/database/app_database.dart';
 import 'package:koru/data/repositories/profile_repository.dart';
+import 'package:koru/domain/entities/overlay_config.dart';
 import 'package:koru/platform/profile_channel.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -54,6 +55,24 @@ void main() {
         await repo.toggleProfile(id, true);
         expect((await db.getProfileById(id))!.pausedUntil, 0);
       });
+    });
+
+    test('setOverlayConfig scrive, azzera e avvisa il nativo', () async {
+      final id = await repo.createProfile(title: 'Sera');
+      await repo.setAppsForProfile(id, ['com.x']);
+      clearInteractions(channel);
+      await repo.setOverlayConfig(
+        id,
+        'com.x',
+        const OverlayConfig(messageTitle: 'Respira'),
+      );
+      var row = (await db.getAppsForProfile(id)).single;
+      expect(row.overlayConfigJson, contains('Respira'));
+      expect(row.isEnabled, isTrue);
+      await repo.setOverlayConfig(id, 'com.x', null);
+      row = (await db.getAppsForProfile(id)).single;
+      expect(row.overlayConfigJson, isNull);
+      verify(() => channel.notifyProfileChanged(id)).called(2);
     });
 
     group('allowlist', () {

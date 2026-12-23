@@ -8,9 +8,7 @@ import 'presentation/providers/achievement_evaluator.dart';
 import 'presentation/providers/events_refresher.dart';
 import 'presentation/providers/home_intent_listener.dart';
 import 'presentation/providers/locale_provider.dart';
-// Monochrome rimosso dalle Impostazioni: vedi il blocco commentato nel
-// `builder` qui sotto e la tile in `settings_screen.dart`.
-// import 'presentation/providers/monochrome_provider.dart';
+import 'presentation/providers/monochrome_provider.dart';
 import 'presentation/providers/theme_provider.dart';
 import 'presentation/widgets/achievement_unlock_listener.dart';
 
@@ -34,7 +32,7 @@ class KoruApp extends ConsumerWidget {
     ref.watch(packageEventsRefresherProvider);
     ref.watch(homeIntentListenerProvider);
     ref.watch(achievementEvaluatorProvider);
-    // final monochrome = ref.watch(monochromeProvider);
+    final monochrome = ref.watch(monochromeProvider);
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppLocalizations.of(context).appName,
@@ -48,22 +46,17 @@ class KoruApp extends ConsumerWidget {
         Widget content = AchievementUnlockListener(
           child: child ?? const SizedBox.shrink(),
         );
-        // Filtro monochrome (grayscale su tutto l'albero) disattivato insieme
-        // alla sua impostazione. Va ripristinato QUI e nella tile di
-        // `settings_screen.dart` nello stesso commit: lasciare vivo solo questo
-        // blocca in grayscale chi aveva già `MONOCHROME_ENABLED=true` in Hive,
-        // senza più un interruttore per uscirne.
-        // if (monochrome) {
-        //   content = ColorFiltered(
-        //     colorFilter: const ColorFilter.matrix(<double>[
-        //       0.2126, 0.7152, 0.0722, 0, 0,
-        //       0.2126, 0.7152, 0.0722, 0, 0,
-        //       0.2126, 0.7152, 0.0722, 0, 0,
-        //       0, 0, 0, 1, 0,
-        //     ]),
-        //     child: content,
-        //   );
-        // }
+        if (monochrome) {
+          content = ColorFiltered(
+            colorFilter: const ColorFilter.matrix(<double>[
+              0.2126, 0.7152, 0.0722, 0, 0, //
+              0.2126, 0.7152, 0.0722, 0, 0, //
+              0.2126, 0.7152, 0.0722, 0, 0, //
+              0, 0, 0, 1, 0,
+            ]),
+            child: content,
+          );
+        }
         return content;
       },
     );

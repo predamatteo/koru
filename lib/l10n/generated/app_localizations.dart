@@ -1640,6 +1640,36 @@ abstract class AppLocalizations {
   /// **'Section blocking disabled: the app is fully blocked in this profile.'**
   String get inAppContentSectionDisabled;
 
+  /// No description provided for @monochromeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monochrome'**
+  String get monochromeTitle;
+
+  /// No description provided for @overlayDesignerEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Block screen look'**
+  String get overlayDesignerEntry;
+
+  /// No description provided for @overlayDesignerPickApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Which app?'**
+  String get overlayDesignerPickApp;
+
+  /// No description provided for @overlayDesignerReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to default'**
+  String get overlayDesignerReset;
+
+  /// No description provided for @overlayDesignerActionLoosen.
+  ///
+  /// In en, this message translates to:
+  /// **'make an active block easier to skip'**
+  String get overlayDesignerActionLoosen;
+
   /// No description provided for @overlayDesignerTitle.
   ///
   /// In en, this message translates to:

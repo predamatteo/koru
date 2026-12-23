@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/constants/profile_types.dart';
 import '../../domain/entities/blocked_section.dart';
+import '../../domain/entities/overlay_config.dart';
 import '../../platform/profile_channel.dart';
 import '../database/app_database.dart';
 import '../models/profile_model.dart';
@@ -239,6 +240,25 @@ class ProfileRepository {
         );
       }
     });
+    await _channel.notifyProfileChanged(profileId);
+  }
+
+  /// Aspetto della schermata di blocco per ([profileId], [packageName]);
+  /// `null` torna al predefinito. L'app deve già essere nel profilo.
+  Future<void> setOverlayConfig(
+    int profileId,
+    String packageName,
+    OverlayConfig? config,
+  ) async {
+    await (_db.update(_db.appProfileRelations)..where(
+          (r) =>
+              r.profileId.equals(profileId) & r.packageName.equals(packageName),
+        ))
+        .write(
+          AppProfileRelationsCompanion(
+            overlayConfigJson: Value(config?.toJsonString()),
+          ),
+        );
     await _channel.notifyProfileChanged(profileId);
   }
 

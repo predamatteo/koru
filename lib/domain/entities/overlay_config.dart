@@ -61,6 +61,23 @@ class OverlayConfig {
     return defaults;
   }
 
+  /// Come [copyWith] ma per i due testi, dove `null` significa "torna al testo
+  /// predefinito" e non "lascia com'era".
+  OverlayConfig withMessages({String? title, String? subtitle}) => OverlayConfig(
+    backgroundColorHex: backgroundColorHex,
+    messageTitle: title,
+    messageSubtitle: subtitle,
+    countdownSeconds: countdownSeconds,
+    shakeEnabled: shakeEnabled,
+    allowBypassAfterCountdown: allowBypassAfterCountdown,
+  );
+
+  /// Passare da questa config a [next] rende il blocco più facile da saltare?
+  bool isWeakenedBy(OverlayConfig next) =>
+      (!allowBypassAfterCountdown && next.allowBypassAfterCountdown) ||
+      (next.allowBypassAfterCountdown &&
+          next.countdownSeconds < countdownSeconds);
+
   OverlayConfig copyWith({
     String? backgroundColorHex,
     String? messageTitle,
