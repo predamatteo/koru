@@ -54,7 +54,6 @@ import com.dev.koru.R
 object StrictModeFailSafe {
     private const val TAG = "StrictModeFailSafe"
     private const val NOTIF_CHANNEL_ID = "koru_strict_mode_alerts"
-    private const val NOTIF_CHANNEL_NAME = "Strict Mode Alerts"
     private const val NOTIF_ID_TAMPER_REASSERT = 4712
 
     /// Decisione PURA: ri-armare lo strict? True sse il device admin è attivo
@@ -110,10 +109,10 @@ object StrictModeFailSafe {
                 if (nm.getNotificationChannel(NOTIF_CHANNEL_ID) == null) {
                     val ch = NotificationChannel(
                         NOTIF_CHANNEL_ID,
-                        NOTIF_CHANNEL_NAME,
+                        context.getString(R.string.koru_strict_channel_title),
                         NotificationManager.IMPORTANCE_DEFAULT,
                     ).apply {
-                        description = "Avvisi di disattivazione di funzionalità di sicurezza Koru."
+                        description = context.getString(R.string.koru_strict_channel_description)
                     }
                     nm.createNotificationChannel(ch)
                 }
@@ -131,16 +130,13 @@ object StrictModeFailSafe {
 
             val notification = NotificationCompat.Builder(context, NOTIF_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification_koru)
-                .setContentTitle("Strict mode ripristinato")
+                .setContentTitle(context.getString(R.string.koru_strict_restored_title))
                 .setContentText(
-                    "I dati dell'app risultano azzerati con strict mode ancora armato. " +
-                        "Per sicurezza le restrizioni sono state ripristinate.",
+                    context.getString(R.string.koru_strict_restored_text),
                 )
                 .setStyle(
                     NotificationCompat.BigTextStyle().bigText(
-                        "Koru ha rilevato che i dati dell'app sono stati cancellati mentre lo " +
-                            "strict mode era attivo. Le restrizioni sono state ripristinate. " +
-                            "Usa il backdoor code per disattivarle in modo regolare.",
+                        context.getString(R.string.koru_strict_restored_long),
                     ),
                 )
                 .setAutoCancel(true)

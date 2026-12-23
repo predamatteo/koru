@@ -37,7 +37,6 @@ class KoruDeviceAdminReceiver : DeviceAdminReceiver() {
     companion object {
         private const val TAG = "KoruDeviceAdmin"
         private const val NOTIF_CHANNEL_ID = "koru_strict_mode_alerts"
-        private const val NOTIF_CHANNEL_NAME = "Strict Mode Alerts"
         private const val NOTIF_ID_DEVICE_ADMIN_OFF = 4711
 
         /// Extra letto da MainActivity / GoRouter Flutter quando intercetta
@@ -98,11 +97,10 @@ class KoruDeviceAdminReceiver : DeviceAdminReceiver() {
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to launch backdoor activity from onDisableRequested", e)
             }
-            return "Strict mode is ACTIVE. Disabling Device Admin will turn it off. " +
-                "You will be asked for your weekly backdoor code first."
+            return context.getString(R.string.koru_admin_disable_strict)
         }
 
-        return "Disabling Device Admin will turn off Strict Mode. Are you sure?"
+        return context.getString(R.string.koru_admin_disable_confirm)
     }
 
     /// Notifica persistente "Koru può essere disinstallato" — dopo il disable
@@ -117,10 +115,10 @@ class KoruDeviceAdminReceiver : DeviceAdminReceiver() {
                 if (existing == null) {
                     val ch = NotificationChannel(
                         NOTIF_CHANNEL_ID,
-                        NOTIF_CHANNEL_NAME,
+                        context.getString(R.string.koru_strict_channel_title),
                         NotificationManager.IMPORTANCE_DEFAULT,
                     ).apply {
-                        description = "Avvisi di disattivazione di funzionalità di sicurezza Koru."
+                        description = context.getString(R.string.koru_strict_channel_description)
                     }
                     nm.createNotificationChannel(ch)
                 }
@@ -138,12 +136,11 @@ class KoruDeviceAdminReceiver : DeviceAdminReceiver() {
 
             val notification = NotificationCompat.Builder(context, NOTIF_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification_koru)
-                .setContentTitle("Device Admin disabilitato")
-                .setContentText("Koru può ora essere disinstallato. Riabilita Device Admin per ripristinare strict mode.")
+                .setContentTitle(context.getString(R.string.koru_admin_off_title))
+                .setContentText(context.getString(R.string.koru_admin_off_text))
                 .setStyle(
                     NotificationCompat.BigTextStyle().bigText(
-                        "Device Admin di Koru è stato disabilitato. La protezione strict mode non è più attiva " +
-                            "e Koru può essere disinstallato. Apri Koru → Settings → Strict mode per riabilitare.",
+                        context.getString(R.string.koru_admin_off_long),
                     ),
                 )
                 .setOngoing(true)

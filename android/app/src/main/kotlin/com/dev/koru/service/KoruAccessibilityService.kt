@@ -1301,19 +1301,19 @@ class KoruAccessibilityService : AccessibilityService() {
      * uscito, no-op (al rientro scatterà spontaneamente checkAppBlocking).
      *
      * Stesso pattern di [scheduleLimitCheck]. Considera solo i profili abilitati,
-     * non in pausa indeterminata, di tipo TIME e attivi OGGI ([currentDayFlag]):
+     * non in pausa indeterminata, di tipo TIME e con almeno un giorno scelto
+     * (non "attivi oggi": una fascia notturna può coprire anche il giorno dopo):
      * gli altri non hanno confini orari rilevanti per pkg.
      */
     private fun scheduleNextWindowBoundaryCheck(pkg: String, snapshot: ProfilesSnapshot) {
         pendingWindowBoundaryChecks.remove(pkg)?.let { mainHandler.removeCallbacks(it) }
 
-        val todayFlag = currentDayFlag()
         val intervals = snapshot.profiles.asSequence()
             .filter { p ->
                 p.isEnabled &&
                     p.pausedUntil >= 0 &&
                     (p.typeCombinations and PROFILE_TYPE_TIME) != 0 &&
-                    (p.dayFlags and todayFlag) != 0 &&
+                    p.dayFlags != 0 &&
                     snapshot.profileApps[p.id]?.any { it.packageName == pkg && it.isEnabled } == true
             }
             .flatMap { (snapshot.profileIntervals[it.id] ?: emptyList()).asSequence() }
@@ -1664,7 +1664,7 @@ class KoruAccessibilityService : AccessibilityService() {
                     overlayManager?.show(
                         packageName = packageName,
                         appLabel = appLabel,
-                        profileTitle = decision.profileTitle,
+                        profileTitle = OverlayPolicies.limitTitle(applicationContext, decision.isStrictLimit),
                         reason = BlockReason.USAGE_LIMIT,
                         config = overlayConfig,
                         profileEmoji = decision.profileEmoji,
@@ -1927,7 +1927,7 @@ class KoruAccessibilityService : AccessibilityService() {
             nowWallMs = System.currentTimeMillis(),
             nowMinutesOfDay = currentMinutesOfDay(cal),
             todayDayFlag = currentDayFlag(cal),
-            currentWifiSsid = getCurrentWifiSsid(),
+            currentWifiSsid = getCurrentWifiSsid(snapshot),
             websiteScopeDomain = websiteScopeDomain,
             sectionWireId = sectionWireId,
         )
@@ -2030,7 +2030,7 @@ class KoruAccessibilityService : AccessibilityService() {
                     overlayManager?.show(
                         packageName = packageName,
                         appLabel = appLabel,
-                        profileTitle = block.profileTitle,
+                        profileTitle = OverlayPolicies.limitTitle(applicationContext, block.isStrictLimit),
                         reason = BlockReason.USAGE_LIMIT,
                         config = overlayConfig,
                         profileEmoji = block.profileEmoji,
@@ -2450,7 +2450,7 @@ class KoruAccessibilityService : AccessibilityService() {
         nowWallMs = System.currentTimeMillis(),
         nowMinutesOfDay = currentMinutesOfDay(),
         todayDayFlag = currentDayFlag(),
-        currentWifiSsid = getCurrentWifiSsid(),
+        currentWifiSsid = getCurrentWifiSsid(snapshot),
     )
 
     /// Bit del giorno corrente (allineato a [BlockPolicyEvaluator] e a DayFlags
@@ -2582,7 +2582,10 @@ class KoruAccessibilityService : AccessibilityService() {
     /// Legge il SSID corrente. Delega all'helper condiviso [currentWifiSsid]
     /// (vedi WifiSsidProvider.kt) usato anche dal backup [LockRunnable] — una
     /// sola implementazione, nessuna parità-per-copia (CR-03).
-    private fun getCurrentWifiSsid(): String? = currentWifiSsid(applicationContext)
+    /// Se nessun profilo ha un vincolo wifi il valore non è mai consultato:
+    /// si evita la chiamata al WifiManager sull'hot path.
+    private fun getCurrentWifiSsid(snapshot: ProfilesSnapshot): String? =
+        if (snapshot.profileWifis.isEmpty()) null else currentWifiSsid(applicationContext)
 
     private fun forceReloadProfiles() {
         Log.i(TAG, "Force reloading profiles")

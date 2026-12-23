@@ -1,5 +1,6 @@
 package com.dev.koru.channels
 
+import android.Manifest
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.app.AppOpsManager
@@ -9,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -51,6 +53,10 @@ object PermissionMethodChannel {
     private const val PERMISSION_POST_NOTIFICATIONS =
         "android.permission.POST_NOTIFICATIONS"
     private const val REQ_POST_NOTIFICATIONS = 4711
+    private const val REQ_LOCATION = 4712
+
+    /// Result Flutter in attesa della risposta al dialog della posizione.
+    private var pendingLocationResult: MethodChannel.Result? = null
 
     /// Result Flutter in attesa della risposta al dialog di POST_NOTIFICATIONS.
     /// Risolto da [onRequestPermissionsResult], inoltrato da MainActivity.
@@ -94,6 +100,7 @@ object PermissionMethodChannel {
                         openAppNotificationSettings(activity)
                         result.success(null)
                     }
+                    "requestLocationPermission" -> requestLocationPermission(activity, result)
                     "isDefaultLauncher" -> result.success(isDefaultLauncher(activity))
                     "openDefaultLauncherSettings" -> {
                         openDefaultLauncherSettings(activity)
@@ -142,6 +149,7 @@ object PermissionMethodChannel {
                                 "battery" to pm.isIgnoringBatteryOptimizations(activity.packageName),
                                 "notifications" to areNotificationsEnabled(activity),
                                 "notificationListener" to isNotificationListenerEnabled(activity),
+                                "location" to canReadWifiName(activity),
                                 "defaultLauncher" to isDefaultLauncher(activity),
                             )
                         )
@@ -197,17 +205,25 @@ object PermissionMethodChannel {
      * che quantomeno la aprono scrollata sulla riga di Koru.
      */
     private fun openAccessibilitySettings(activity: Activity) {
+        startFirstResolvable(activity, *accessibilitySettingsIntents(activity).toTypedArray())
+    }
+
+    /// Cascata di intent verso l'interruttore di Koru, dal più preciso al più
+    /// generico. Condivisa con la notifica "blocco spento" del service.
+    internal fun accessibilitySettingsIntents(context: Context): List<Intent> {
         val component =
-            ComponentName(activity.packageName, ACCESSIBILITY_COMPONENT).flattenToString()
-        val intents = mutableListOf<Intent>()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            intents += Intent(ACTION_ACCESSIBILITY_DETAILS_SETTINGS)
-                .putExtra(EXTRA_COMPONENT_NAME, component)
+            ComponentName(context.packageName, ACCESSIBILITY_COMPONENT).flattenToString()
+        return buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                add(
+                    Intent(ACTION_ACCESSIBILITY_DETAILS_SETTINGS)
+                        .putExtra(EXTRA_COMPONENT_NAME, component),
+                )
+            }
+            add(highlightingRow(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), component))
+            add(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            add(Intent(Settings.ACTION_SETTINGS))
         }
-        intents += highlightingRow(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), component)
-        intents += Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-        intents += Intent(Settings.ACTION_SETTINGS)
-        startFirstResolvable(activity, *intents.toTypedArray())
     }
 
     /**
@@ -365,6 +381,10 @@ object PermissionMethodChannel {
         requestCode: Int,
         grantResults: IntArray,
     ): Boolean {
+        if (requestCode == REQ_LOCATION) {
+            onLocationResult(activity)
+            return true
+        }
         if (requestCode != REQ_POST_NOTIFICATIONS) return false
         val granted = grantResults.isNotEmpty() &&
             grantResults[0] == PackageManager.PERMISSION_GRANTED
@@ -378,6 +398,76 @@ object PermissionMethodChannel {
         }
         pending?.success(granted)
         return true
+    }
+
+    // ─── Posizione (solo per leggere il nome della rete Wi-Fi) ───────────
+
+    /**
+     * Android consegna l'SSID solo con ACCESS_FINE_LOCATION **e** i servizi di
+     * posizione accesi. Koru non legge mai la posizione: serve unicamente ai
+     * profili "Solo su Wi-Fi".
+     */
+    private fun canReadWifiName(context: Context): Boolean =
+        hasFineLocation(context) && isLocationEnabled(context)
+
+    private fun hasFineLocation(context: Context): Boolean =
+        context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun isLocationEnabled(context: Context): Boolean = try {
+        (context.getSystemService(Context.LOCATION_SERVICE) as LocationManager).isLocationEnabled
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun requestLocationPermission(activity: Activity, result: MethodChannel.Result) {
+        if (hasFineLocation(activity)) {
+            // Permesso ok ma posizione spenta: nessun dialog, solo la pagina.
+            if (!isLocationEnabled(activity)) openLocationSettings(activity)
+            result.success(isLocationEnabled(activity))
+            return
+        }
+        pendingLocationResult?.success(false)
+        pendingLocationResult = result
+        try {
+            // Da Android 12 FINE va chiesta insieme a COARSE, altrimenti la
+            // richiesta viene ignorata dal sistema.
+            activity.requestPermissions(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+                REQ_LOCATION,
+            )
+        } catch (_: Exception) {
+            pendingLocationResult = null
+            result.success(false)
+        }
+    }
+
+    /// L'esito si rilegge dal sistema e non dai grantResults: l'utente può aver
+    /// concesso solo la posizione approssimativa, che non basta per l'SSID.
+    private fun onLocationResult(activity: Activity) {
+        val pending = pendingLocationResult
+        pendingLocationResult = null
+        val granted = hasFineLocation(activity)
+        if (!granted && !activity.shouldShowRequestPermissionRationale(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+            )
+        ) {
+            startFirstResolvable(activity, appDetailsIntent(activity))
+        } else if (granted && !isLocationEnabled(activity)) {
+            openLocationSettings(activity)
+        }
+        pending?.success(canReadWifiName(activity))
+    }
+
+    private fun openLocationSettings(activity: Activity) {
+        startFirstResolvable(
+            activity,
+            Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS),
+            Intent(Settings.ACTION_SETTINGS),
+        )
     }
 
     /// `areNotificationsEnabled` copre sia POST_NOTIFICATIONS (API 33+) sia lo

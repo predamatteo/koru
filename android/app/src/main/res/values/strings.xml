@@ -8,10 +8,6 @@
     <string name="koru_service_channel_description">Keeps your profiles active in the background.</string>
     <string name="koru_service_notification_title">Koru is watching over you</string>
     <string name="koru_service_notification_text">Tap to open Koru</string>
-    <string name="koru_device_admin_description">Enable Device Admin to lock Settings, Recent Apps and Uninstallation while Strict Mode is on.</string>
-    <string name="koru_blocked_title">Take a breath</string>
-    <string name="koru_blocked_subtitle">This app is paused by your Koru profile.</string>
-    <string name="koru_blocked_button_back">Go back</string>
 
     <!-- ── Widget home "tempo d'uso + limiti" ───────────────────────────── -->
     <string name="koru_widget_label">Koru · Screen time</string>
@@ -34,5 +30,53 @@
     <plurals name="koru_widget_reels_description">
         <item quantity="one">%d reel scrolled today</item>
         <item quantity="other">%d reels scrolled today</item>
+    </plurals>
+
+    <!-- Overlay di blocco, notifiche e messaggi di sistema -->
+    <string name="koru_service_action_stop">Stop</string>
+    <string name="koru_engine_off_channel_title">Blocking is off</string>
+    <string name="koru_engine_off_channel_description">Warns you when Android switches off Koru\'s accessibility service.</string>
+    <string name="koru_engine_off_title">Koru\'s blocking is off</string>
+    <string name="koru_engine_off_short">Tap to turn it back on</string>
+    <string name="koru_engine_off_text">Android switched off Koru\'s accessibility service. Websites and in-app sections are not blocked, apps only partially. Tap to turn it back on.</string>
+    <string name="koru_strict_channel_title">Strict mode alerts</string>
+    <string name="koru_strict_channel_description">Warns you when a Koru protection is switched off.</string>
+    <string name="koru_admin_disable_strict">Strict mode is on. Disabling device admin will turn it off. You will be asked for your weekly backdoor code first.</string>
+    <string name="koru_admin_disable_confirm">Disabling device admin will turn off strict mode. Are you sure?</string>
+    <string name="koru_admin_off_title">Device admin disabled</string>
+    <string name="koru_admin_off_text">Koru can now be uninstalled. Re-enable device admin to restore strict mode.</string>
+    <string name="koru_admin_off_long">Koru\'s device admin was disabled. Strict mode no longer protects you and Koru can be uninstalled. Open Koru → Settings → Strict mode to re-enable it.</string>
+    <string name="koru_strict_restored_title">Strict mode restored</string>
+    <string name="koru_strict_restored_text">The app data was cleared while strict mode was on. The restrictions have been restored.</string>
+    <string name="koru_strict_restored_long">Koru noticed that its data was cleared while strict mode was on. The restrictions have been restored. Use the backdoor code to turn them off properly.</string>
+    <string name="koru_overlay_daily_limit">Daily limit</string>
+    <string name="koru_overlay_daily_limit_strict">Daily limit · strict</string>
+    <string name="koru_overlay_title_section">Section paused</string>
+    <string name="koru_overlay_title_website">Website paused</string>
+    <string name="koru_overlay_title_app">Take a breath</string>
+    <string name="koru_overlay_title_limit">Daily limit reached</string>
+    <string name="koru_overlay_paused_by">paused by “%1$s”</string>
+    <string name="koru_overlay_dont_open">Don\'t open %1$s</string>
+    <string name="koru_overlay_open">Open %1$s</string>
+    <string name="koru_overlay_solve_to_open">Solve to open</string>
+    <string name="koru_overlay_protected">Protected by an unlock challenge</string>
+    <string name="koru_overlay_bypassed_today">Bypassed %1$d× today</string>
+    <string name="koru_overlay_how_long">How long?</string>
+    <string name="koru_overlay_bypass_number">%1$s — bypass #%2$d today. It will be blocked again after this time.</string>
+    <string name="koru_overlay_blocked_again">%1$s will be blocked again after this time.</string>
+    <string name="koru_overlay_cancel">Cancel</string>
+    <string name="koru_overlay_opening">Opening %1$s…</string>
+    <string name="koru_overlay_times_up">Time\'s up</string>
+    <string name="koru_overlay_no_more_time">No more time for %1$s in this session.</string>
+    <string name="koru_overlay_how_much_longer">How much longer with %1$s?</string>
+    <string name="koru_overlay_close">Close %1$s</string>
+    <string name="koru_overlay_locked">Locked</string>
+    <string name="koru_overlay_locked_tomorrow">Locked until tomorrow</string>
+    <string name="koru_overlay_no_skips_left">No skips left</string>
+    <string name="koru_overlay_no_skips_allowed">No skips allowed</string>
+    <string name="koru_overlay_paused">Paused</string>
+    <plurals name="koru_overlay_skips_left">
+        <item quantity="one">%d skip left in this session</item>
+        <item quantity="other">%d skips left in this session</item>
     </plurals>
 </resources>

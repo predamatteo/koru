@@ -2,6 +2,7 @@ package com.dev.koru.service
 
 import android.content.Context
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import com.dev.koru.contract.BlockingContract
 import com.dev.koru.db.NativeDatabase
@@ -47,12 +48,19 @@ class LockRunnable(
         intervals: List<NativeInterval>,
     ) -> Unit,
     private val onUnblock: () -> Unit,
+    /// Il path primario (AccessibilityService) è morto o è tornato vivo.
+    /// Chiamato solo sulle TRANSIZIONI, dal thread del loop.
+    private val onPrimaryEngineChanged: (alive: Boolean) -> Unit = {},
 ) : Runnable {
 
     companion object {
         private const val TAG = "LockRunnable"
         private const val POLL_INTERVAL_MS = 300L
         private const val PROFILE_RELOAD_INTERVAL = 100 // ~30s
+
+        /// Al riavvio del processo il service si aggancia qualche secondo dopo:
+        /// senza attesa la notifica "blocco spento" lampeggerebbe a ogni avvio.
+        private const val ENGINE_OFF_GRACE_MS = 15_000L
 
         const val MODE_BLOCKLIST = 0
         const val MODE_ALLOWLIST = 1
@@ -110,6 +118,7 @@ class LockRunnable(
 
         while (isRunning) {
             try {
+                trackPrimaryEngine()
                 val interactive = pm.isInteractive
                 // Screen-off = fine sessione, come l'uscita dall'app. Va
                 // edge-detectato qui perché checkAndBlock non gira a schermo
@@ -153,6 +162,27 @@ class LockRunnable(
             }
         }
         Log.i(TAG, "=== Blocking loop STOPPED ===")
+    }
+
+    private var engineReportedAlive = true
+    private var engineDeadSince = 0L
+
+    /// Una lettura @Volatile per giro: nessun costo aggiunto a riposo.
+    private fun trackPrimaryEngine() {
+        if (KoruAccessibilityService.instance != null) {
+            engineDeadSince = 0L
+            if (!engineReportedAlive) {
+                engineReportedAlive = true
+                onPrimaryEngineChanged(true)
+            }
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (engineDeadSince == 0L) engineDeadSince = now
+        if (engineReportedAlive && now - engineDeadSince >= ENGINE_OFF_GRACE_MS) {
+            engineReportedAlive = false
+            onPrimaryEngineChanged(false)
+        }
     }
 
     fun reloadProfiles() = loadProfiles()
@@ -291,7 +321,7 @@ class LockRunnable(
             nowWallMs = System.currentTimeMillis(),
             nowMinutesOfDay = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE),
             todayDayFlag = dayFlag(cal),
-            currentWifiSsid = currentWifiSsid(context),
+            currentWifiSsid = if (profileWifis.isEmpty()) null else currentWifiSsid(context),
             // WEBSITE/SECTION NON sono raggiungibili dal backup: senza
             // AccessibilityService non c'è l'albero dei nodi per rilevare
             // URL o sezioni in-app. È un'asimmetria INTENZIONALE: quando

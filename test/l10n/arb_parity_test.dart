@@ -196,4 +196,19 @@ void main() {
       expect(KoruLocale.english.languageTag, 'en');
     });
   });
+
+  // Una chiave mancante in values-it/ non rompe la build: Android ripiega in
+  // silenzio sull'inglese.
+  test('native res/values and res/values-it declare the same strings', () {
+    Set<String> keys(String dir) {
+      final xml = File('android/app/src/main/res/$dir/strings.xml')
+          .readAsStringSync();
+      return RegExp(r'<(?:string|plurals) name="(\w+)"(?![^>]*translatable="false")')
+          .allMatches(xml)
+          .map((m) => m[1]!)
+          .toSet();
+    }
+
+    expect(keys('values-it'), keys('values'));
+  });
 }

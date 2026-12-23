@@ -1,6 +1,7 @@
 package com.dev.koru.service
 
 import android.content.Context
+import com.dev.koru.R
 import com.dev.koru.overlay.OverlayConfig
 
 /**
@@ -12,6 +13,11 @@ import com.dev.koru.overlay.OverlayConfig
  * comportamentalmente diverge dal primario.
  */
 object OverlayPolicies {
+
+    /// Titolo "di chi blocca" mostrato sull'overlay quando è il cap giornaliero.
+    fun limitTitle(context: Context, isStrict: Boolean): String = context.getString(
+        if (isStrict) R.string.koru_overlay_daily_limit_strict else R.string.koru_overlay_daily_limit,
+    )
 
     /**
      * Strict ⇒ hard cap. Niente "Open anyway" (allowBypassAfterCountdown

@@ -18,6 +18,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.dev.koru.MainActivity
 import com.dev.koru.R
+import com.dev.koru.channels.PermissionMethodChannel
 import com.dev.koru.channels.ProfileMethodChannel
 import com.dev.koru.channels.ServiceEventChannel
 import com.dev.koru.db.NativeAppRelation
@@ -33,6 +34,8 @@ class LockForegroundService : Service() {
         private const val TAG = "LockForegroundService"
         const val CHANNEL_ID = "koru_service"
         const val NOTIFICATION_ID = 1
+        private const val ENGINE_OFF_CHANNEL_ID = "koru_engine_off"
+        private const val ENGINE_OFF_NOTIFICATION_ID = 2
         const val ACTION_START = "com.dev.koru.START_BLOCKING"
         const val ACTION_STOP = "com.dev.koru.STOP_BLOCKING"
 
@@ -353,7 +356,7 @@ class LockForegroundService : Service() {
                     overlayManager?.show(
                         packageName = packageName,
                         appLabel = appLabel,
-                        profileTitle = if (isStrict) "Daily limit · strict" else "Daily limit",
+                        profileTitle = OverlayPolicies.limitTitle(this, isStrict),
                         reason = BlockReason.USAGE_LIMIT,
                         config = cfg,
                         profileEmoji = "⏳", // ⏳
@@ -368,6 +371,7 @@ class LockForegroundService : Service() {
                 mainHandler.post { dismissOverlay() }
                 sendBlockingEvent(false, "", null)
             },
+            onPrimaryEngineChanged = { alive -> mainHandler.post { onEngineChanged(alive) } },
         )
 
         currentLockRunnable = lockRunnable
@@ -400,6 +404,8 @@ class LockForegroundService : Service() {
     }
 
     private fun stopBlocking() {
+        getSystemService(NotificationManager::class.java).cancel(ENGINE_OFF_NOTIFICATION_ID)
+        engineAlive = true
         lockRunnable?.isRunning = false
         blockingThread?.interrupt()
         blockingThread = null
@@ -477,15 +483,66 @@ class LockForegroundService : Service() {
             description = getString(R.string.koru_service_channel_description)
             setShowBadge(false)
         }
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        // Canale separato: quello del servizio è silenzioso, questo deve farsi
+        // notare perché segnala che il blocco è (quasi tutto) spento.
+        val engineOff = NotificationChannel(
+            ENGINE_OFF_CHANNEL_ID,
+            getString(R.string.koru_engine_off_channel_title),
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply { description = getString(R.string.koru_engine_off_channel_description) }
+        getSystemService(NotificationManager::class.java)
+            .createNotificationChannels(listOf(channel, engineOff))
+    }
+
+    /// `false` ⇒ l'AccessibilityService è spento: restano solo i blocchi delle
+    /// app via polling, siti e sezioni in-app no. La notifica deve dirlo.
+    private var engineAlive = true
+
+    private fun onEngineChanged(alive: Boolean) {
+        if (!isRunning) return
+        engineAlive = alive
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.notify(NOTIFICATION_ID, createNotification())
+        if (alive) {
+            nm.cancel(ENGINE_OFF_NOTIFICATION_ID)
+            return
+        }
+        nm.notify(
+            ENGINE_OFF_NOTIFICATION_ID,
+            NotificationCompat.Builder(this, ENGINE_OFF_CHANNEL_ID)
+                .setContentTitle(getString(R.string.koru_engine_off_title))
+                .setContentText(getString(R.string.koru_engine_off_text))
+                .setStyle(
+                    NotificationCompat.BigTextStyle()
+                        .bigText(getString(R.string.koru_engine_off_text)),
+                )
+                .setSmallIcon(R.drawable.ic_notification_koru)
+                .setContentIntent(accessibilitySettingsPendingIntent())
+                .setAutoCancel(true)
+                .build(),
+        )
+    }
+
+    private fun accessibilitySettingsPendingIntent(): PendingIntent {
+        val candidates = PermissionMethodChannel.accessibilitySettingsIntents(this)
+        val intent = candidates.firstOrNull { it.resolveActivity(packageManager) != null }
+            ?: candidates.last()
+        return PendingIntent.getActivity(
+            this, 2, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
     }
 
     private fun createNotification(): Notification {
         val openIntent = Intent(this, MainActivity::class.java)
-        val pendingIntent = PendingIntent.getActivity(
-            this, 0, openIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        val pendingIntent = if (!engineAlive) {
+            accessibilitySettingsPendingIntent()
+        } else {
+            PendingIntent.getActivity(
+                this, 0, openIntent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        }
 
         val stopIntent = Intent(this, LockForegroundService::class.java).apply { action = ACTION_STOP }
         val stopPendingIntent = PendingIntent.getService(
@@ -494,13 +551,13 @@ class LockForegroundService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.koru_service_notification_title))
-            .setContentText(getString(R.string.koru_service_notification_text))
+            .setContentTitle(getString(if (engineAlive) R.string.koru_service_notification_title else R.string.koru_engine_off_title))
+            .setContentText(getString(if (engineAlive) R.string.koru_service_notification_text else R.string.koru_engine_off_short))
             .setSmallIcon(R.drawable.ic_notification_koru)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(pendingIntent)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", stopPendingIntent)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.koru_service_action_stop), stopPendingIntent)
             .build()
     }
 }

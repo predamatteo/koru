@@ -35,6 +35,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -254,7 +256,7 @@ internal fun BlockedScreen(
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = config.messageSubtitle ?: "paused by “$profileTitle”",
+                text = config.messageSubtitle ?: stringResource(R.string.koru_overlay_paused_by, profileTitle),
                 color = KoruTextPrimary.copy(alpha = 0.70f),
                 fontSize = 15.sp,
                 letterSpacing = 0.1.sp,
@@ -292,7 +294,7 @@ internal fun BlockedScreen(
                 ),
             ) {
                 Text(
-                    "Don't open $appLabel",
+                    stringResource(R.string.koru_overlay_dont_open, appLabel),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                     letterSpacing = 0.2.sp,
@@ -319,9 +321,9 @@ internal fun BlockedScreen(
                     // come "Open $appLabel" farebbe sembrare un guasto il
                     // salto in Koru che segue.
                     finishedText = if (bypassPolicy.requiresChallenge) {
-                        "Solve to open"
+                        stringResource(R.string.koru_overlay_solve_to_open)
                     } else {
-                        "Open $appLabel"
+                        stringResource(R.string.koru_overlay_open, appLabel)
                     },
                     pauseAllowed = bypassPolicy.pauseAllowed,
                     onTapAfterFinish = {
@@ -341,7 +343,7 @@ internal fun BlockedScreen(
                 if (bypassPolicy.requiresChallenge) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Protected by an unlock challenge",
+                        text = stringResource(R.string.koru_overlay_protected),
                         color = KoruTextPrimary.copy(alpha = 0.60f),
                         fontSize = 12.sp,
                         letterSpacing = 0.3.sp,
@@ -351,7 +353,7 @@ internal fun BlockedScreen(
                 if (bypassPolicy.countToday > 0) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Bypassed ${bypassPolicy.countToday}× today",
+                        text = stringResource(R.string.koru_overlay_bypassed_today, bypassPolicy.countToday),
                         color = KoruTextPrimary.copy(alpha = 0.60f),
                         fontSize = 12.sp,
                         letterSpacing = 0.3.sp,
@@ -365,11 +367,11 @@ internal fun BlockedScreen(
                 if (skips != null && !skips.unlimited) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = if (skips.remaining == 1) {
-                            "1 skip left in this session"
-                        } else {
-                            "${skips.remaining} skips left in this session"
-                        },
+                        text = pluralStringResource(
+                            R.plurals.koru_overlay_skips_left,
+                            skips.remaining,
+                            skips.remaining,
+                        ),
                         color = KoruTextPrimary.copy(alpha = 0.60f),
                         fontSize = 12.sp,
                         letterSpacing = 0.3.sp,
@@ -412,7 +414,7 @@ private fun DurationPickerSection(
         )
         Spacer(Modifier.height(28.dp))
         Text(
-            text = "How long?",
+            text = stringResource(R.string.koru_overlay_how_long),
             color = KoruTextPrimary,
             fontSize = 26.sp,
             fontWeight = FontWeight.SemiBold,
@@ -422,10 +424,13 @@ private fun DurationPickerSection(
         Spacer(Modifier.height(10.dp))
         Text(
             text = if (bypassCountToday > 0) {
-                "$appLabel — bypass #${bypassCountToday + 1} today. " +
-                    "It will be blocked again after this time."
+                stringResource(
+                    R.string.koru_overlay_bypass_number,
+                    appLabel,
+                    bypassCountToday + 1,
+                )
             } else {
-                "$appLabel will be blocked again after this time."
+                stringResource(R.string.koru_overlay_blocked_again, appLabel)
             },
             color = KoruTextPrimary.copy(alpha = 0.70f),
             fontSize = 15.sp,
@@ -447,7 +452,7 @@ private fun DurationPickerSection(
 
         TextButton(onClick = onCancel) {
             Text(
-                "Cancel",
+                stringResource(R.string.koru_overlay_cancel),
                 color = KoruTextPrimary.copy(alpha = 0.70f),
                 fontSize = 14.sp,
             )
@@ -462,7 +467,7 @@ private fun DurationPickerSection(
 @Composable
 private fun LaunchingSection(appLabel: String) {
     Text(
-        text = "Opening $appLabel…",
+        text = stringResource(R.string.koru_overlay_opening, appLabel),
         color = KoruTextPrimary.copy(alpha = 0.70f),
         fontSize = 15.sp,
         letterSpacing = 0.1.sp,
@@ -524,7 +529,7 @@ private fun ExtensionPromptSection(
         )
         Spacer(Modifier.height(28.dp))
         Text(
-            text = "Time's up",
+            text = stringResource(R.string.koru_overlay_times_up),
             color = KoruTextPrimary,
             fontSize = 26.sp,
             fontWeight = FontWeight.SemiBold,
@@ -534,9 +539,9 @@ private fun ExtensionPromptSection(
         Spacer(Modifier.height(10.dp))
         Text(
             text = if (locked) {
-                "No more time for $appLabel in this session."
+                stringResource(R.string.koru_overlay_no_more_time, appLabel)
             } else {
-                "How much longer with $appLabel?"
+                stringResource(R.string.koru_overlay_how_much_longer, appLabel)
             },
             color = KoruTextPrimary.copy(alpha = 0.70f),
             fontSize = 15.sp,
@@ -575,7 +580,7 @@ private fun ExtensionPromptSection(
             ),
         ) {
             Text(
-                "Close $appLabel",
+                stringResource(R.string.koru_overlay_close, appLabel),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
                 letterSpacing = 0.2.sp,
@@ -596,10 +601,10 @@ private fun LockedIndicator(
     // blocco senza skip e un blocco che li ha finiti sono indistinguibili — e
     // il secondo sembra un guasto a chi sa di averne avuti.
     val text = when {
-        reason == BlockReason.USAGE_LIMIT -> "🔒  Locked until tomorrow"
-        skipAllowance != null && skipAllowance.allowance > 0 -> "🔒  No skips left"
-        skipAllowance != null -> "🔒  No skips allowed"
-        else -> "🔒  Locked"
+        reason == BlockReason.USAGE_LIMIT -> "🔒  " + stringResource(R.string.koru_overlay_locked_tomorrow)
+        skipAllowance != null && skipAllowance.allowance > 0 -> "🔒  " + stringResource(R.string.koru_overlay_no_skips_left)
+        skipAllowance != null -> "🔒  " + stringResource(R.string.koru_overlay_no_skips_allowed)
+        else -> "🔒  " + stringResource(R.string.koru_overlay_locked)
     }
     Box(
         modifier = Modifier
@@ -651,7 +656,7 @@ private fun CountdownButton(
 
     val display = when (phase) {
         CountdownPhase.FINISHED -> finishedText
-        CountdownPhase.PAUSED -> "Paused"
+        CountdownPhase.PAUSED -> stringResource(R.string.koru_overlay_paused)
         CountdownPhase.ANIMATING -> remainingSec.toString()
     }
 
@@ -705,11 +710,12 @@ private fun reasonIcon(reason: BlockReason): Int = when (reason) {
     BlockReason.BYPASS_EXPIRED -> R.drawable.ic_block_alarm
 }
 
+@Composable
 private fun reasonTitle(reason: BlockReason, config: OverlayConfig): String =
     config.messageTitle ?: when (reason) {
-        BlockReason.SECTION_BLOCKED -> "Section paused"
-        BlockReason.WEBSITE_BLOCKED -> "Website paused"
-        BlockReason.APP_BLOCKED -> "Take a breath"
-        BlockReason.USAGE_LIMIT -> "Daily limit reached"
-        BlockReason.BYPASS_EXPIRED -> "Time's up"
+        BlockReason.SECTION_BLOCKED -> stringResource(R.string.koru_overlay_title_section)
+        BlockReason.WEBSITE_BLOCKED -> stringResource(R.string.koru_overlay_title_website)
+        BlockReason.APP_BLOCKED -> stringResource(R.string.koru_overlay_title_app)
+        BlockReason.USAGE_LIMIT -> stringResource(R.string.koru_overlay_title_limit)
+        BlockReason.BYPASS_EXPIRED -> stringResource(R.string.koru_overlay_times_up)
     }

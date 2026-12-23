@@ -11,10 +11,6 @@
     <string name="koru_service_channel_description">Mantiene attivi i tuoi profili in background.</string>
     <string name="koru_service_notification_title">Koru veglia su di te</string>
     <string name="koru_service_notification_text">Tocca per aprire Koru</string>
-    <string name="koru_device_admin_description">Attiva l\'amministratore dispositivo per bloccare Impostazioni, App recenti e disinstallazione mentre la Modalità rigida è attiva.</string>
-    <string name="koru_blocked_title">Fai un respiro</string>
-    <string name="koru_blocked_subtitle">Questa app è in pausa per via del tuo profilo Koru.</string>
-    <string name="koru_blocked_button_back">Torna indietro</string>
 
     <!-- Widget home "tempo d'uso + limiti" -->
     <string name="koru_widget_label">Koru · Tempo d\'uso</string>
@@ -23,4 +19,56 @@
     <string name="koru_widget_empty">Nessun utilizzo registrato oggi.</string>
     <string name="koru_widget_empty_rows">Finora solo tempo di sistema e launcher.</string>
     <string name="koru_widget_no_permission">Concedi a Koru l\'accesso all\'utilizzo per vedere il tempo d\'uso.</string>
+
+    <!-- Overlay di blocco, notifiche e messaggi di sistema -->
+    <string name="koru_service_action_stop">Ferma</string>
+    <string name="koru_engine_off_channel_title">Blocco spento</string>
+    <string name="koru_engine_off_channel_description">Ti avvisa quando Android spegne il servizio di accessibilità di Koru.</string>
+    <string name="koru_engine_off_title">Il blocco di Koru è spento</string>
+    <string name="koru_engine_off_short">Tocca per riattivarlo</string>
+    <string name="koru_engine_off_text">Android ha spento il servizio di accessibilità di Koru. Siti e sezioni nelle app non vengono bloccati, le app solo in parte. Tocca per riattivarlo.</string>
+    <string name="koru_strict_channel_title">Avvisi della Modalità rigida</string>
+    <string name="koru_strict_channel_description">Ti avvisa quando una protezione di Koru viene disattivata.</string>
+    <string name="koru_admin_disable_strict">La Modalità rigida è attiva. Disattivando l\'amministratore dispositivo la spegni. Prima ti verrà chiesto il codice di emergenza settimanale.</string>
+    <string name="koru_admin_disable_confirm">Disattivando l\'amministratore dispositivo spegni la Modalità rigida. Vuoi continuare?</string>
+    <string name="koru_admin_off_title">Amministratore dispositivo disattivato</string>
+    <string name="koru_admin_off_text">Ora Koru può essere disinstallato. Riattiva l\'amministratore dispositivo per ripristinare la Modalità rigida.</string>
+    <string name="koru_admin_off_long">L\'amministratore dispositivo di Koru è stato disattivato. La Modalità rigida non ti protegge più e Koru può essere disinstallato. Apri Koru → Impostazioni → Modalità rigida per riattivarlo.</string>
+    <string name="koru_strict_restored_title">Modalità rigida ripristinata</string>
+    <string name="koru_strict_restored_text">I dati dell\'app sono stati cancellati con la Modalità rigida attiva. Le restrizioni sono state ripristinate.</string>
+    <string name="koru_strict_restored_long">Koru ha rilevato che i suoi dati sono stati cancellati mentre la Modalità rigida era attiva. Le restrizioni sono state ripristinate. Usa il codice di emergenza per disattivarle in modo regolare.</string>
+    <string name="koru_overlay_daily_limit">Limite giornaliero</string>
+    <string name="koru_overlay_daily_limit_strict">Limite giornaliero · rigido</string>
+    <string name="koru_overlay_title_section">Sezione in pausa</string>
+    <string name="koru_overlay_title_website">Sito in pausa</string>
+    <string name="koru_overlay_title_app">Fai un respiro</string>
+    <string name="koru_overlay_title_limit">Limite giornaliero raggiunto</string>
+    <string name="koru_overlay_paused_by">in pausa per “%1$s”</string>
+    <string name="koru_overlay_dont_open">Non aprire %1$s</string>
+    <string name="koru_overlay_open">Apri %1$s</string>
+    <string name="koru_overlay_solve_to_open">Risolvi per aprire</string>
+    <string name="koru_overlay_protected">Protetta da una sfida di sblocco</string>
+    <string name="koru_overlay_bypassed_today">Aperta comunque %1$d× oggi</string>
+    <string name="koru_overlay_how_long">Per quanto?</string>
+    <string name="koru_overlay_bypass_number">%1$s — apertura n. %2$d di oggi. Allo scadere verrà bloccata di nuovo.</string>
+    <string name="koru_overlay_blocked_again">Allo scadere %1$s verrà bloccata di nuovo.</string>
+    <string name="koru_overlay_cancel">Annulla</string>
+    <string name="koru_overlay_opening">Apro %1$s…</string>
+    <string name="koru_overlay_times_up">Tempo scaduto</string>
+    <string name="koru_overlay_no_more_time">Niente altro tempo per %1$s in questa sessione.</string>
+    <string name="koru_overlay_how_much_longer">Ancora quanto con %1$s?</string>
+    <string name="koru_overlay_close">Chiudi %1$s</string>
+    <string name="koru_overlay_locked">Bloccata</string>
+    <string name="koru_overlay_locked_tomorrow">Bloccata fino a domani</string>
+    <string name="koru_overlay_no_skips_left">Aperture esaurite</string>
+    <string name="koru_overlay_no_skips_allowed">Nessuna apertura consentita</string>
+    <string name="koru_overlay_paused">In pausa</string>
+    <plurals name="koru_overlay_skips_left">
+        <item quantity="one">Ti resta %d apertura in questa sessione</item>
+        <item quantity="other">Ti restano %d aperture in questa sessione</item>
+    </plurals>
+    <plurals name="koru_widget_reels_description">
+        <item quantity="one">%d reel scorso oggi</item>
+        <item quantity="other">%d reel scorsi oggi</item>
+    </plurals>
 </resources>
