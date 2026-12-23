@@ -8,6 +8,10 @@ sealed class DetectedSection(val wireId: String, val packageName: String) {
     object InstagramExplore : DetectedSection("INSTAGRAM_EXPLORE", "com.instagram.android")
     object YouTubeShorts : DetectedSection("YOUTUBE_SHORTS", "com.google.android.youtube")
 
+    /// I feed verticali infiniti: quelli contati da `ReelSwipeCounter` e soggetti
+    /// al limite giornaliero di reel.
+    val isReelFeed: Boolean get() = this === InstagramReels || this === YouTubeShorts
+
     companion object {
         // `by lazy` è OBBLIGATORIO: con un inizializzatore eager
         // (`val all = listOf(InstagramReels, …)`) scatta il bug di ordine di

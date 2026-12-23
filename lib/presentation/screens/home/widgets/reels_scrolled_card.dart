@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/koru_colors.dart';
+import '../../../../core/di/providers.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../platform/blocking_channel.dart';
 import '../../../providers/reel_counts_provider.dart';
+import '../../../widgets/unlock_challenge_dialog.dart';
 
 /// Card "reel scrollati oggi": totale grande, ripartizione per sorgente e
 /// confronto con la media dei giorni precedenti.
@@ -21,9 +23,9 @@ import '../../../providers/reel_counts_provider.dart';
 /// `REELS_PAGER` / `SHORTS_PAGER` in `res/raw/*_view_ids.json`).
 ///
 /// ## Cosa NON dice
-/// Nessun giudizio, nessuna soglia rossa: il numero è il messaggio. È lo stesso
-/// registro del resto della dashboard, e un conteggio inferito da eventi di
-/// accessibilità non ha la precisione per sostenere un allarme.
+/// Nessun giudizio, nessuna soglia rossa: il numero è il messaggio. L'unica
+/// soglia è quella che l'utente si dà (il limite giornaliero), e a farla
+/// rispettare è il motore nativo, non questa card.
 class ReelsScrolledCard extends ConsumerWidget {
   const ReelsScrolledCard({
     super.key,
@@ -51,6 +53,8 @@ class ReelsScrolledCard extends ConsumerWidget {
     final sources = ReelSource.values
         .where((s) => counts.forSource(s) > 0)
         .toList(growable: false);
+
+    final limit = ref.watch(dailyReelLimitProvider).valueOrNull ?? 0;
 
     return Container(
       // Il margine inferiore appartiene alla card e non alla lista che la
@@ -131,6 +135,21 @@ class ReelsScrolledCard extends ConsumerWidget {
               ),
             ),
           ],
+          const SizedBox(height: 4),
+          TextButton(
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              alignment: Alignment.centerLeft,
+            ),
+            onPressed: () => _editLimit(context, ref, limit),
+            child: Text(
+              limit <= 0
+                  ? l10n.reelsLimitSet
+                  : counts.total >= limit
+                  ? l10n.reelsLimitReached(limit)
+                  : l10n.reelsLimitOf(limit - counts.total, limit),
+            ),
+          ),
           if (sources.isNotEmpty) ...[
             const SizedBox(height: 14),
             for (final source in sources)
@@ -143,6 +162,66 @@ class ReelsScrolledCard extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  static const _limitOptions = [0, 10, 20, 30, 50, 100, 200];
+
+  Future<void> _editLimit(
+    BuildContext context,
+    WidgetRef ref,
+    int current,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: Text(l10n.reelsLimitTitle),
+                subtitle: Text(l10n.reelsLimitBody),
+              ),
+              for (final o in _limitOptions)
+                ListTile(
+                  title: Text(
+                    o == 0 ? l10n.reelsLimitNone : l10n.reelsLimitOption(o),
+                  ),
+                  trailing: o == current ? const Icon(Icons.check) : null,
+                  onTap: () => Navigator.of(ctx).pop(o),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || picked == current || !context.mounted) return;
+    if (loosensReelLimit(current, picked) &&
+        !await requireUnlockChallenge(
+          context,
+          ref,
+          action: l10n.reelsLimitAction,
+        )) {
+      return;
+    }
+    if (!context.mounted) return;
+    var saved = false;
+    try {
+      saved = await ref
+          .read(platformChannelServiceProvider)
+          .blocking
+          .setDailyReelLimit(picked);
+    } catch (_) {}
+    if (!context.mounted) return;
+    ref.invalidate(dailyReelLimitProvider);
+    if (!saved) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.reelsLimitSaveFailed)));
+    }
   }
 
   /// Confronto con la media dei giorni precedenti (oggi escluso: è parziale).

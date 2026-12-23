@@ -404,6 +404,16 @@ class BlockingChannel {
         .map(ReelDayCounts.fromMap)
         .toList(growable: false);
   }
+
+  /// Limite giornaliero di reel, tutte le sorgenti insieme. 0 = nessuno.
+  Future<int> getDailyReelLimit() async =>
+      (await _channel.invokeMethod<int>('getDailyReelLimit')) ?? 0;
+
+  Future<bool> setDailyReelLimit(int limit) async =>
+      (await _channel.invokeMethod<bool>('setDailyReelLimit', {
+        'limit': limit,
+      })) ??
+      false;
 }
 
 /// Le sorgenti di feed verticale che Koru sa contare.

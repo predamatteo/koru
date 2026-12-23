@@ -1556,6 +1556,40 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get reelsLimitSet => 'Imposta un limite';
+
+  @override
+  String reelsLimitOf(int count, int limit) {
+    return 'Ne restano $count su $limit';
+  }
+
+  @override
+  String reelsLimitReached(int limit) {
+    return 'Limite di $limit raggiunto';
+  }
+
+  @override
+  String get reelsLimitTitle => 'Limite giornaliero di reel';
+
+  @override
+  String get reelsLimitBody =>
+      'Reel e Short si contano insieme. Superato il limite Koru li chiude; il resto dell\'app rimane aperto. Il conteggio è una stima.';
+
+  @override
+  String get reelsLimitNone => 'Nessun limite';
+
+  @override
+  String reelsLimitOption(int limit) {
+    return '$limit al giorno';
+  }
+
+  @override
+  String get reelsLimitAction => 'allentare il limite giornaliero di reel';
+
+  @override
+  String get reelsLimitSaveFailed => 'Il limite non è stato salvato. Riprova.';
+
+  @override
   String get reelsNoneToday => 'Nessuno oggi';
 
   @override

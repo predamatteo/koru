@@ -34,6 +34,7 @@ object UiSettingsStore {
     private const val FILE_NAME = "koru_ui_settings.json"
     private const val KEY_FONT_ID = "activeFontId"
     private const val KEY_OVERLAY_COUNTDOWN_SECONDS = "overlayCountdownSeconds"
+    private const val KEY_DAILY_REEL_LIMIT = "dailyReelLimit"
 
     /// id 0 = System font (mirror di `KoruFont.system`, font_catalog.dart).
     const val DEFAULT_FONT_ID = 0
@@ -54,6 +55,7 @@ object UiSettingsStore {
     internal data class State(
         val activeFontId: Int,
         val overlayCountdownSeconds: Int,
+        val dailyReelLimit: Int = 0,
     ) {
         companion object {
             val DEFAULT = State(DEFAULT_FONT_ID, DEFAULT_OVERLAY_COUNTDOWN_SECONDS)
@@ -66,6 +68,7 @@ object UiSettingsStore {
             override fun serialize(value: State): String = JSONObject()
                 .put(KEY_FONT_ID, value.activeFontId)
                 .put(KEY_OVERLAY_COUNTDOWN_SECONDS, value.overlayCountdownSeconds)
+                .put(KEY_DAILY_REEL_LIMIT, value.dailyReelLimit)
                 .toString()
 
             override fun deserialize(raw: String): State = JSONObject(raw).let { obj ->
@@ -79,6 +82,7 @@ object UiSettingsStore {
                             DEFAULT_OVERLAY_COUNTDOWN_SECONDS,
                         )
                         .coerceAtLeast(MIN_OVERLAY_COUNTDOWN_SECONDS),
+                    dailyReelLimit = obj.optInt(KEY_DAILY_REEL_LIMIT, 0).coerceAtLeast(0),
                 )
             }
         },
@@ -126,6 +130,19 @@ object UiSettingsStore {
             )
         }
 
+    /// Reel al giorno (tutte le sorgenti insieme) oltre i quali il motore chiude
+    /// Reels e Shorts. 0 = nessun limite. A differenza delle altre preferenze
+    /// non è rispecchiata da Hive: questo file ne è l'unica copia.
+    fun dailyReelLimit(context: Context): Int =
+        try {
+            store.read(context).dailyReelLimit
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to read ui settings; no reel limit", e)
+            0
+        }
+
+    fun setDailyReelLimit(context: Context, limit: Int): Boolean =
+        store.mutate(context) { it.copy(dailyReelLimit = limit.coerceAtLeast(0)) }
 
     // ---------------- test hooks ----------------
 

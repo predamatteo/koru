@@ -15,6 +15,7 @@ import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.dev.koru.BuildConfig
+import com.dev.koru.R
 import com.dev.koru.browser.BrowserConfig
 import com.dev.koru.browser.BrowserConfigLoader
 import com.dev.koru.browser.BrowserUrlDetector
@@ -22,6 +23,7 @@ import com.dev.koru.browser.TabNeutralizePolicy
 import com.dev.koru.browser.TabNeutralizer
 import com.dev.koru.browser.WebsiteMatcher
 import com.dev.koru.contract.BlockingContract
+import com.dev.koru.content.DetectedSection
 import com.dev.koru.content.InAppContentDetector
 import com.dev.koru.content.InstagramDetector
 import com.dev.koru.content.ReelSwipeCounter
@@ -85,6 +87,10 @@ class KoruAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "KoruAccessibility"
+
+        /// Scope del bypass del limite giornaliero di reel.
+        private const val REEL_LIMIT_SCOPE = "reels:daily-limit"
+        private const val REEL_LIMIT_DEBOUNCE_MS = 1_500L
         const val ACTION_GO_HOME = "com.dev.koru.ACTION_GO_HOME"
         const val ACTION_RELOAD_PROFILES = "com.dev.koru.ACTION_RELOAD_PROFILES"
 
@@ -586,6 +592,7 @@ class KoruAccessibilityService : AccessibilityService() {
     private var screenStateReceiver: BroadcastReceiver? = null
     @Volatile
     private var inAppDetector: InAppContentDetector? = null
+    private var lastReelLimitBlockUptime = -REEL_LIMIT_DEBOUNCE_MS
     @Volatile
     private var lastSectionEventTime = 0L
     @Volatile
@@ -1014,9 +1021,9 @@ class KoruAccessibilityService : AccessibilityService() {
             // Contatore dei reel: l'unico punto del codice in cui uno scroll
             // porta informazione. Sta PRIMA del return sui browser perché
             // Instagram e YouTube non sono browser e verrebbero scartati qui
-            // sotto. Non è un ramo di enforcement — non blocca, non espelle,
-            // non fa uscire dal metodo: qualunque cosa decida, l'evento
-            // prosegue verso i controlli di blocco come prima.
+            // sotto. Può bloccare solo per il limite giornaliero di reel; in
+            // ogni caso l'evento prosegue come prima (IG e YT non sono browser,
+            // quindi esce alla riga dopo).
             if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
                 maybeCountReelSwipe(event, pkg)
             }
@@ -2153,6 +2160,52 @@ class KoruAccessibilityService : AccessibilityService() {
         }
         // Throttlato a 30s e a costo zero se nessun widget è piazzato.
         KoruUsageWidgetProvider.requestUpdate(applicationContext, "reels")
+        enforceReelLimit(packageName, section)
+    }
+
+    /// Limite giornaliero di reel: superato, chiude Reels e Shorts. Chiamato a
+    /// ogni reel contato e quando il viewer viene aperto a limite già raggiunto.
+    ///
+    /// Lo scope del bypass è suo ([REEL_LIMIT_SCOPE]) e non `section:<id>`:
+    /// "apri comunque" sul limite non deve aprire anche una sezione bloccata da
+    /// un profilo.
+    private fun enforceReelLimit(packageName: String, section: DetectedSection): Boolean {
+        val limit = UiSettingsStore.dailyReelLimit(applicationContext)
+        if (limit <= 0 || !section.isReelFeed) return false
+        if (ReelCountStore.todayTotal(applicationContext) < limit) return false
+        if (OverlayManager.isBypassed(packageName, REEL_LIMIT_SCOPE)) return false
+
+        // La coda di scroll dell'inerzia arriva anche dopo l'espulsione.
+        val uptime = SystemClock.uptimeMillis()
+        if (uptime - lastReelLimitBlockUptime < REEL_LIMIT_DEBOUNCE_MS) return true
+        lastReelLimitBlockUptime = uptime
+
+        BlackBox.log("REELS", "limite di $limit raggiunto in ${section.wireId}")
+        overlayManager?.show(
+            packageName = packageName,
+            appLabel = getAppLabel(packageName),
+            profileTitle = "",
+            reason = BlockReason.SECTION_BLOCKED,
+            config = OverlayConfig.DEFAULT.copy(
+                messageTitle = getString(R.string.koru_overlay_title_limit),
+                messageSubtitle = getString(R.string.koru_overlay_reel_limit, limit),
+            ),
+            blockedDomain = REEL_LIMIT_SCOPE,
+        )
+        silenceMediaFor(packageName, BlockReason.SECTION_BLOCKED)
+        endOverlayOverAppKeepingSilence()
+        performGoHomeForBlock(
+            forceHome = BlockExitPolicy.forceHomeFor(BlockReason.SECTION_BLOCKED),
+            blockedPackage = packageName,
+        )
+        BlockEventLogger.logRestrictedAccess(
+            applicationContext,
+            packageName = packageName,
+            eventType = 0, // TRIGGERED
+            restrictionType = BlockingContract.RESTRICTION_TYPE_SECTION,
+            timestamp = System.currentTimeMillis(),
+        )
+        return true
     }
 
     /// `viewIdResourceName` del nodo che ha scrollato, senza il prefisso
@@ -2214,8 +2267,10 @@ class KoruAccessibilityService : AccessibilityService() {
                 sectionWireId = detected.wireId,
             ),
         )
-        val block = decision as? BlockDecision.Block ?: return false
-        if (block.reason != BlockReason.SECTION_BLOCKED) return false
+        val block = decision as? BlockDecision.Block
+        if (block?.reason != BlockReason.SECTION_BLOCKED) {
+            return enforceReelLimit(packageName, detected)
+        }
 
         val profile = snapshot.profiles.firstOrNull { it.id == block.profileId }
         Log.w(TAG, ">>> BLOCKING SECTION ${detected.wireId} in $packageName by '${block.profileTitle}'")

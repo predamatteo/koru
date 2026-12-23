@@ -2672,6 +2672,60 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{reel} other{reels}}'**
   String reelsUnit(int count);
 
+  /// No description provided for @reelsLimitSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a daily limit'**
+  String get reelsLimitSet;
+
+  /// No description provided for @reelsLimitOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} left of {limit}'**
+  String reelsLimitOf(int count, int limit);
+
+  /// No description provided for @reelsLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit of {limit} reached'**
+  String reelsLimitReached(int limit);
+
+  /// No description provided for @reelsLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reel limit'**
+  String get reelsLimitTitle;
+
+  /// No description provided for @reelsLimitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Reels and Shorts count together. Past the limit Koru closes them; the rest of the app stays open. The count is an estimate.'**
+  String get reelsLimitBody;
+
+  /// No description provided for @reelsLimitNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get reelsLimitNone;
+
+  /// No description provided for @reelsLimitOption.
+  ///
+  /// In en, this message translates to:
+  /// **'{limit} a day'**
+  String reelsLimitOption(int limit);
+
+  /// No description provided for @reelsLimitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'loosen your daily reel limit'**
+  String get reelsLimitAction;
+
+  /// No description provided for @reelsLimitSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The limit wasn\'t saved. Try again.'**
+  String get reelsLimitSaveFailed;
+
   /// No description provided for @reelsNoneToday.
   ///
   /// In en, this message translates to:

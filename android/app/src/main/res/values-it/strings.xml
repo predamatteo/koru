@@ -43,6 +43,7 @@
     <string name="koru_overlay_title_website">Sito in pausa</string>
     <string name="koru_overlay_title_app">Fai un respiro</string>
     <string name="koru_overlay_title_limit">Limite giornaliero raggiunto</string>
+    <string name="koru_overlay_reel_limit">Ti sei dato %1$d reel al giorno.</string>
     <string name="koru_overlay_paused_by">in pausa per “%1$s”</string>
     <string name="koru_overlay_dont_open">Non aprire %1$s</string>
     <string name="koru_overlay_open">Apri %1$s</string>

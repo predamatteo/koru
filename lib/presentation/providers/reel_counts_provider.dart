@@ -40,3 +40,12 @@ final reelWeeklyAverageProvider = Provider<int?>((ref) {
   final sum = past.fold<int>(0, (acc, d) => acc + d.total);
   return (sum / past.length).round();
 });
+
+/// Reel al giorno oltre i quali Koru chiude Reels e Shorts. 0 = nessun limite.
+/// La copia unica è nativa: è il motore di blocco a farlo rispettare.
+final dailyReelLimitProvider = FutureProvider<int>((ref) {
+  return ref.watch(platformChannelServiceProvider).blocking.getDailyReelLimit();
+});
+
+/// Passare da [from] a [to] allenta il limite? (0 = nessun limite)
+bool loosensReelLimit(int from, int to) => from > 0 && (to == 0 || to > from);

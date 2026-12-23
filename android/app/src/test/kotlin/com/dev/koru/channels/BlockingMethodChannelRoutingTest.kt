@@ -75,6 +75,8 @@ class BlockingMethodChannelRoutingTest {
         // contatore reel / short
         "getReelCountsToday",
         "getReelCountsHistory",
+        "getDailyReelLimit",
+        "setDailyReelLimit",
     )
 
     @Test
@@ -84,7 +86,7 @@ class BlockingMethodChannelRoutingTest {
     }
 
     @Test
-    fun routingTable_hasExactly29Methods() {
+    fun routingTable_hasExactly31Methods() {
         // Sentinella sul numero: se un futuro metodo viene aggiunto senza
         // aggiornare questo test, il count diverge e il test fallisce,
         // forzando una rivisitazione consapevole del wire-contract.
@@ -96,8 +98,8 @@ class BlockingMethodChannelRoutingTest {
         // è stato tolto: il conteggio è sempre attivo. +1
         // `grantUsageChallengePass`: l'unico modo in cui l'esito di una sfida
         // disegnata in Dart raggiunge l'overlay Compose. -3 start/stop/isRunning
-        // del service: mai chiamati da Dart.
-        assertThat(BlockingMethodChannel.routingTable).hasSize(29)
+        // del service: mai chiamati da Dart. +2 get/setDailyReelLimit.
+        assertThat(BlockingMethodChannel.routingTable).hasSize(31)
     }
 
     @Test
@@ -149,6 +151,8 @@ class BlockingMethodChannelRoutingTest {
         // contatore reel / short
         assertThat(table["getReelCountsToday"]).isEqualTo(ReelsCallHandler)
         assertThat(table["getReelCountsHistory"]).isEqualTo(ReelsCallHandler)
+        assertThat(table["getDailyReelLimit"]).isEqualTo(ReelsCallHandler)
+        assertThat(table["setDailyReelLimit"]).isEqualTo(ReelsCallHandler)
     }
 
     @Test

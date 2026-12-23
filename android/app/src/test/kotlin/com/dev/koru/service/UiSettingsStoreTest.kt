@@ -178,4 +178,17 @@ class UiSettingsStoreTest {
         assertThat(UiSettingsStore.activeFontId(ctx)).isEqualTo(4)
         assertThat(UiSettingsStore.overlayCountdownSeconds(ctx)).isEqualTo(20)
     }
+
+    @Test
+    fun dailyReelLimit_defaultsToNone_andDoesNotDisturbTheOthers() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        assertThat(UiSettingsStore.dailyReelLimit(ctx)).isEqualTo(0)
+        UiSettingsStore.setActiveFontId(ctx, 2)
+        assertThat(UiSettingsStore.setDailyReelLimit(ctx, 50)).isTrue()
+        UiSettingsStore.invalidateCacheForTest()
+        assertThat(UiSettingsStore.dailyReelLimit(ctx)).isEqualTo(50)
+        assertThat(UiSettingsStore.activeFontId(ctx)).isEqualTo(2)
+        UiSettingsStore.setDailyReelLimit(ctx, -3)
+        assertThat(UiSettingsStore.dailyReelLimit(ctx)).isEqualTo(0)
+    }
 }
