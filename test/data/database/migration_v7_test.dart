@@ -18,10 +18,6 @@ void main() {
   Future<void> upgrade() =>
       db.migration.onUpgrade(db.createMigrator(), 6, 7);
 
-  test('lo schema corrente è alla versione 7', () {
-    expect(db.schemaVersion, 7);
-  });
-
   test('le tabelle tecniche cadono anche se piene', () async {
     await db.customStatement(
         'CREATE TABLE block_sessions (id INTEGER PRIMARY KEY, name TEXT)');

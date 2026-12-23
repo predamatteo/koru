@@ -64,6 +64,7 @@ class ProfileRepository {
     String colorHex = '#5C8262',
     int? presetId,
     int skipAllowance = -1,
+    ProfileExtras extras = ProfileExtras.none,
   }) async {
     final id = await _db.insertProfile(
       ProfilesCompanion.insert(
@@ -75,6 +76,9 @@ class ProfileRepository {
         colorHex: Value(colorHex),
         presetId: Value(presetId),
         skipAllowance: Value(skipAllowance),
+        blockNotifications: Value(extras.muteNotifications),
+        blockAdultContent: Value(extras.blockAdultSites),
+        blockUnsupportedBrowsers: Value(extras.blockUnsupportedBrowsers),
       ),
     );
     await _channel.notifyProfileChanged(id);
@@ -124,8 +128,7 @@ class ProfileRepository {
     int? blockingMode,
     int? dayFlags,
     int? typeCombinations,
-    bool? blockNotifications,
-    bool? blockAdultContent,
+    ProfileExtras? extras,
     String? colorHex,
     /// Skip concessi per sessione di blocco: -1 illimitati, 0 nessuno
     /// (blocco permanente), >0 il massimo. Lo legge il nativo — vedi
@@ -151,11 +154,14 @@ class ProfileRepository {
             typeCombinations: typeCombinations != null
                 ? Value(typeCombinations)
                 : null,
-            blockNotifications: blockNotifications != null
-                ? Value(blockNotifications)
+            blockNotifications: extras != null
+                ? Value(extras.muteNotifications)
                 : null,
-            blockAdultContent: blockAdultContent != null
-                ? Value(blockAdultContent)
+            blockAdultContent: extras != null
+                ? Value(extras.blockAdultSites)
+                : null,
+            blockUnsupportedBrowsers: extras != null
+                ? Value(extras.blockUnsupportedBrowsers)
                 : null,
             colorHex: colorHex != null ? Value(colorHex) : null,
             skipAllowance: skipAllowance != null ? Value(skipAllowance) : null,

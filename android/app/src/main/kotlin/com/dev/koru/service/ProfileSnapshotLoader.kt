@@ -48,15 +48,17 @@ object ProfileSnapshotLoader {
         fetchIntervals: (profileId: Int) -> List<NativeInterval>,
         fetchWebsiteRules: () -> Map<Int, List<NativeWebsiteRule>>,
         fetchWifis: () -> Map<Int, Set<String>>,
+        unsupportedBrowsers: () -> Set<String> = { emptySet() },
     ): ProfilesSnapshot {
         val newProfiles = fetchProfiles()
         val newProfileApps = mutableMapOf<Int, List<NativeAppRelation>>()
         val intervalsByProfile = mutableMapOf<Int, List<NativeInterval>>()
         for (p in newProfiles) {
-            newProfileApps[p.id] = fetchAppRelations(p.id)
+            newProfileApps[p.id] =
+                ProfileExtraRules.appRelations(p, fetchAppRelations(p.id), unsupportedBrowsers)
             intervalsByProfile[p.id] = fetchIntervals(p.id)
         }
-        val newRules = fetchWebsiteRules()
+        val newRules = ProfileExtraRules.websiteRules(newProfiles, fetchWebsiteRules())
         val newWifis = fetchWifis()
 
         return ProfilesSnapshot(
@@ -79,5 +81,6 @@ object ProfileSnapshotLoader {
         fetchIntervals = { id -> NativeDatabase.getIntervalsForProfile(context, id) },
         fetchWebsiteRules = { NativeDatabase.getAllWebsiteRulesForEnabledProfiles(context) },
         fetchWifis = { NativeDatabase.getWifiSsidsByProfile(context) },
+        unsupportedBrowsers = { ProfileExtraRules.unsupportedBrowsers(context) },
     )
 }

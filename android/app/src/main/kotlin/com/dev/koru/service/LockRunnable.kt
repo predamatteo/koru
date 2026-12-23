@@ -185,7 +185,10 @@ class LockRunnable(
             profileApps.clear()
             profileIntervals.clear()
             for (profile in profiles) {
-                profileApps[profile.id] = NativeDatabase.getAppRelationsForProfile(context, profile.id)
+                profileApps[profile.id] = ProfileExtraRules.appRelations(
+                    profile,
+                    NativeDatabase.getAppRelationsForProfile(context, profile.id),
+                ) { ProfileExtraRules.unsupportedBrowsers(context) }
                 // Intervals caricati INCONDIZIONATAMENTE (prima solo se il bit
                 // TYPE_TIME era attivo): l'evaluator decide lui se gating-are
                 // sul tempo (controlla il bit typeCombinations), così la

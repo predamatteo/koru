@@ -6,7 +6,6 @@ import 'package:koru/domain/entities/overlay_config.dart';
 import 'package:koru/presentation/providers/app_list_provider.dart';
 import 'package:koru/presentation/providers/profile_providers.dart';
 import 'package:koru/presentation/screens/profiles/sub_screens/overlay_designer_screen.dart';
-import 'package:mocktail/mocktail.dart';
 
 import '../../../_helpers/l10n_test_utils.dart';
 import '../../../_helpers/widget_test_utils.dart';

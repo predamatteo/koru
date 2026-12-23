@@ -352,6 +352,94 @@ class _AllDayRow extends StatelessWidget {
   }
 }
 
+/// Silenzia notifiche, siti per adulti, browser illeggibili.
+class _ExtrasCard extends ConsumerWidget {
+  const _ExtrasCard({
+    required this.extras,
+    required this.isAllowlist,
+    required this.onChanged,
+  });
+
+  final ProfileExtras extras;
+  final bool isAllowlist;
+  final ValueChanged<ProfileExtras> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    // `true` mentre carica, per non far lampeggiare l'avviso.
+    final hasAccess =
+        ref.watch(permissionStatusProvider).valueOrNull?.notificationListener ??
+        true;
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _row(
+            l10n.profileEditorMuteTitle,
+            l10n.profileEditorMuteSubtitle,
+            extras.muteNotifications,
+            (v) => extras.copyWith(muteNotifications: v),
+          ),
+          if (extras.muteNotifications && !hasAccess) ...[
+            Text(
+              l10n.profileEditorMuteNeedsAccess,
+              style: const TextStyle(color: KoruColors.danger, fontSize: 13),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => ref
+                    .read(platformChannelServiceProvider)
+                    .permission
+                    .openNotificationListenerSettings(),
+                child: Text(l10n.permGrant),
+              ),
+            ),
+          ],
+          _row(
+            l10n.profileEditorAdultTitle,
+            l10n.profileEditorAdultSubtitle,
+            extras.blockAdultSites,
+            (v) => extras.copyWith(blockAdultSites: v),
+          ),
+          // In allowlist un browser non in elenco è già bloccato.
+          if (!isAllowlist)
+            _row(
+              l10n.profileEditorBrowsersTitle,
+              l10n.profileEditorBrowsersSubtitle,
+              extras.blockUnsupportedBrowsers,
+              (v) => extras.copyWith(blockUnsupportedBrowsers: v),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(
+    String title,
+    String subtitle,
+    bool value,
+    ProfileExtras Function(bool) next,
+  ) => SwitchListTile(
+    contentPadding: EdgeInsets.zero,
+    value: value,
+    onChanged: (v) => onChanged(next(v)),
+    title: Text(
+      title,
+      style: const TextStyle(
+        color: KoruColors.textPrimary,
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+      ),
+    ),
+    subtitle: Text(
+      subtitle,
+      style: const TextStyle(color: KoruColors.textSecondary, fontSize: 12),
+    ),
+  );
+}
+
 /// Campo orario tonale (M3 Expressive): etichetta piccola + ora grande dentro
 /// una superficie arrotondata.
 ///

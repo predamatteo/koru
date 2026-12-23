@@ -39,6 +39,12 @@ class ProfileModel {
   /// 0 nessuno (blocco permanente), >0 il massimo.
   int get skipAllowance => data.skipAllowance;
 
+  ProfileExtras get extras => ProfileExtras(
+    muteNotifications: data.blockNotifications,
+    blockAdultSites: data.blockAdultContent,
+    blockUnsupportedBrowsers: data.blockUnsupportedBrowsers,
+  );
+
   bool get hasTimeCondition =>
       ProfileType.hasType(typeCombinations, ProfileType.time);
 

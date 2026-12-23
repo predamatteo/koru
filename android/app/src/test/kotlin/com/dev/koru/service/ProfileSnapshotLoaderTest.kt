@@ -126,4 +126,39 @@ class ProfileSnapshotLoaderTest {
         )
         assertThat(snap.profiles.map { it.id }).containsExactly(3, 1, 2).inOrder()
     }
+
+    @Test
+    fun extraRules_becomeOrdinaryRulesAndRelations() {
+        val p = profile(1).copy(blockAdultContent = true, blockUnsupportedBrowsers = true)
+        val own = NativeWebsiteRule(10, 1, "reddit.com", 0, false, true)
+        val snap = ProfileSnapshotLoader.build(
+            fetchProfiles = { listOf(p, profile(2)) },
+            fetchAppRelations = { id -> listOf(relation("pkg$id", id)) },
+            fetchIntervals = { emptyList() },
+            fetchWebsiteRules = { mapOf(1 to listOf(own)) },
+            fetchWifis = { emptyMap() },
+            unsupportedBrowsers = { setOf("com.odd.browser", "pkg1") },
+        )
+        val rules = snap.websiteRulesCache.getValue(1)
+        assertThat(rules.first()).isEqualTo(own)
+        fun blocks(domain: String) =
+            com.dev.koru.browser.WebsiteMatcher.matchesAny(rules, domain, domain)
+        assertThat(blocks("it.pornhub.com")).isTrue()
+        assertThat(blocks("www.xvideos.com")).isTrue()
+        assertThat(blocks("wikipedia.org")).isFalse()
+        assertThat(blocks("essex.ac.uk")).isFalse()
+        assertThat(snap.profileApps.getValue(1).map { it.packageName })
+            .containsExactly("pkg1", "com.odd.browser")
+        // L'altro profilo non eredita nulla.
+        assertThat(snap.websiteRulesCache).doesNotContainKey(2)
+        assertThat(snap.profileApps.getValue(2)).hasSize(1)
+    }
+
+    @Test
+    fun unsupportedBrowsers_areNotAddedToAnAllowlist() {
+        // Lì una riga accesa significa "permessa": aggiungerli li sbloccherebbe.
+        val p = profile(1).copy(blockUnsupportedBrowsers = true, blockingMode = 1)
+        val own = listOf(relation("pkg1", 1))
+        assertThat(ProfileExtraRules.appRelations(p, own) { setOf("com.odd") }).isEqualTo(own)
+    }
 }

@@ -12,6 +12,9 @@ class Profiles extends Table {
   IntColumn get onConditions => integer().withDefault(const Constant(0))();
   IntColumn get operator => integer().withDefault(const Constant(0))();
   IntColumn get dayFlags => integer().withDefault(const Constant(127))();
+  /// Silenzia le notifiche delle app bloccate mentre il profilo è attivo.
+  /// Il default SQL resta `true` per non ricostruire la tabella: chi inserisce
+  /// passa SEMPRE il valore (vedi `ProfileRepository.createProfile`).
   BoolColumn get blockNotifications => boolean().withDefault(const Constant(true))();
   BoolColumn get blockLaunch => boolean().withDefault(const Constant(true))();
   BoolColumn get addNewApplications => boolean().withDefault(const Constant(false))();

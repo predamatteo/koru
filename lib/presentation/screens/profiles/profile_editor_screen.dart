@@ -14,6 +14,7 @@ import '../../providers/wifi_access_provider.dart';
 import '../../l10n/model_labels.dart';
 import '../../providers/achievements_provider.dart';
 import '../../providers/app_list_provider.dart';
+import '../../providers/permission_status_provider.dart';
 import '../../providers/profile_providers.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/koru_pull_to_refresh.dart';
@@ -108,6 +109,9 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
   /// passa dalla sfida di sblocco, abbassarlo è gratis.
   int _loadedSkipAllowance = SkipAllowance.unlimited;
 
+  ProfileExtras _extras = ProfileExtras.none;
+  ProfileExtras _loadedExtras = ProfileExtras.none;
+
   @override
   void dispose() {
     _titleController.dispose();
@@ -147,6 +151,8 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
       _emoji = profile.emoji == 'NoIcon' ? '🌿' : profile.emoji;
       _skipAllowance = profile.skipAllowance;
       _loadedSkipAllowance = profile.skipAllowance;
+      _extras = profile.extras;
+      _loadedExtras = profile.extras;
       _dayFlags = profile.dayFlags;
       _blockingMode = profile.blockingMode;
       _loadedBlockingMode = profile.blockingMode;
@@ -388,6 +394,16 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
       );
       if (!granted) return;
       if (!mounted) return;
+      challengePassed = true;
+    }
+    if (!challengePassed && _isEnabled && _loadedExtras.isWeakenedBy(_extras)) {
+      final granted = await requireUnlockChallenge(
+        context,
+        ref,
+        action: AppLocalizations.of(context).profileEditorActionDropExtras,
+      );
+      if (!granted) return;
+      if (!mounted) return;
     }
 
     final repo = ref.read(profileRepositoryProvider);
@@ -404,6 +420,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
         blockingMode: _blockingMode,
         typeCombinations: typeCombinations,
         skipAllowance: _skipAllowance,
+        extras: _extras,
       );
     } else {
       profileId = widget.profileId!;
@@ -418,6 +435,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
         blockingMode: _blockingMode,
         typeCombinations: typeCombinations,
         skipAllowance: _skipAllowance,
+        extras: _extras,
       );
     }
 
@@ -889,6 +907,16 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                   ],
                 ),
               ),
+            ),
+            const SizedBox(height: 24),
+
+            // ── Regole a interruttore ──────────────────────────────────
+            _Label(l10n.profileEditorSectionExtras),
+            const SizedBox(height: 10),
+            _ExtrasCard(
+              extras: _extras,
+              isAllowlist: _blockingMode == BlockingMode.allowlist,
+              onChanged: (e) => setState(() => _extras = e),
             ),
             const SizedBox(height: 24),
 

@@ -21,4 +21,11 @@ void main() {
     expect(w(allow, {'a'}, {}), isTrue);
     expect(w(allow, {}, {'a'}), isFalse);
   });
+
+  test('ProfileExtras: solo spegnere una regola indebolisce', () {
+    const on = ProfileExtras(blockAdultSites: true);
+    expect(on.isWeakenedBy(ProfileExtras.none), isTrue);
+    expect(ProfileExtras.none.isWeakenedBy(on), isFalse);
+    expect(on.isWeakenedBy(on.copyWith(muteNotifications: true)), isFalse);
+  });
 }

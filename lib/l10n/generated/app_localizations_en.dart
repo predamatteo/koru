@@ -762,6 +762,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileEditorBlockedDomains => 'Blocked domains';
 
   @override
+  String get profileEditorSectionExtras => 'While it\'s active';
+
+  @override
+  String get profileEditorMuteTitle => 'Mute blocked apps';
+
+  @override
+  String get profileEditorMuteSubtitle =>
+      'Their notifications are dismissed. Calls, alarms and navigation always get through.';
+
+  @override
+  String get profileEditorMuteNeedsAccess =>
+      'Koru needs access to notifications to do this.';
+
+  @override
+  String get profileEditorAdultTitle => 'Block adult sites';
+
+  @override
+  String get profileEditorAdultSubtitle =>
+      'The best-known sites, in the browsers Koru can read.';
+
+  @override
+  String get profileEditorBrowsersTitle => 'Block unsupported browsers';
+
+  @override
+  String get profileEditorBrowsersSubtitle =>
+      'Browsers whose address Koru can\'t read, where website blocking wouldn\'t work.';
+
+  @override
+  String get profileEditorActionDropExtras =>
+      'remove a rule from an active profile';
+
+  @override
   String get profileEditorSectionSkips => 'Skips allowed';
 
   @override
