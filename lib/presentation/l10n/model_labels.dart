@@ -19,6 +19,16 @@ import '../../domain/entities/statistics_period.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 extension DayFlagsL10n on AppLocalizations {
+  /// "Ogni giorno" / "Giorni feriali" / "Weekend", oppure l'elenco dei giorni
+  /// attivi. Le tre combinazioni con un nome proprio si leggono meglio del
+  /// loro elenco esteso, ed è il motivo per cui hanno un ramo dedicato.
+  String daysLabel(int flags) {
+    if (flags == DayFlags.allDays) return dayEveryDay;
+    if (flags == DayFlags.weekdays) return dayWeekdays;
+    if (flags == DayFlags.weekend) return dayWeekend;
+    return activeDayLabels(flags).join(', ');
+  }
+
   /// Abbreviazione del giorno per un singolo bit di [DayFlags].
   ///
   /// Le abbreviazioni stanno negli ARB e non arrivano da `DateFormat.E()`:
@@ -76,15 +86,7 @@ extension ProfileModelL10n on ProfileModel {
           ? l10n.profileModeAllowlist
           : l10n.profileModeBlocklist;
 
-  /// "Ogni giorno" / "Giorni feriali" / "Weekend", oppure l'elenco dei giorni
-  /// attivi. Le tre combinazioni con un nome proprio si leggono meglio del
-  /// loro elenco esteso, ed è il motivo per cui hanno un ramo dedicato.
-  String dayFlagsLabel(AppLocalizations l10n) {
-    if (dayFlags == DayFlags.allDays) return l10n.dayEveryDay;
-    if (dayFlags == DayFlags.weekdays) return l10n.dayWeekdays;
-    if (dayFlags == DayFlags.weekend) return l10n.dayWeekend;
-    return l10n.activeDayLabels(dayFlags).join(', ');
-  }
+  String dayFlagsLabel(AppLocalizations l10n) => l10n.daysLabel(dayFlags);
 
   String subtitle(AppLocalizations l10n) {
     final parts = <String>[];

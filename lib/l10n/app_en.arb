@@ -652,7 +652,6 @@
   },
   "challengeStartFailed": "The verification could not be started. Try again in a moment.",
 
-  "commonApply": "Apply",
   "onboardingWelcomeTagline": "A Maori symbol of inner growth.",
   "onboardingWelcomeBody": "Koru is a minimalist launcher and a mindful blocker. It helps you take back your attention — one breath at a time.",
   "onboardingLauncherTitle": "Use Koru as your launcher",
@@ -660,7 +659,7 @@
   "onboardingLauncherCta": "Set Koru as default launcher",
   "onboardingLauncherSkipHint": "Or skip — Koru works great either way.",
   "onboardingPresetsTitle": "Quick start",
-  "onboardingPresetsBody": "Tap a preset to create a ready-to-go profile. You can edit it later.",
+  "onboardingPresetsBody": "Turn one on and it starts working right away. You can change everything later.",
   "onboardingPresetAppsCount": "{count, plural, =1{1 app} other{{count} apps}}",
   "@onboardingPresetAppsCount": {
     "placeholders": { "count": { "type": "int" } }
@@ -669,6 +668,22 @@
   "presetDeepWork": "Deep Work",
   "presetNoScreenEvening": "No Screen Evening",
   "onboardingEnterKoru": "Enter Koru",
+  "onboardingBack": "Back",
+  "onboardingPermissionsIntro": "Blocking needs these three. Koru doesn't use the internet: nothing ever leaves the phone.",
+  "onboardingPermissionsOptional": "These can wait",
+  "onboardingMissingTitle": "Koru can't block yet",
+  "onboardingMissingBody": "Still missing: {names}. Until you allow them, no app will be stopped. You'll find them in Settings › Permissions.",
+  "@onboardingMissingBody": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingMissingContinue": "Continue anyway",
+  "onboardingMissingStay": "Allow them now",
+  "onboardingPresetNoApps": "None of its apps are installed",
+  "onboardingPresetError": "That didn't work. Try again.",
   "onboardingSkipForNow": "Skip for now",
 
   "overlayTakeABreath": "Take a breath",

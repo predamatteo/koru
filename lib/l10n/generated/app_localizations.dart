@@ -2564,12 +2564,6 @@ abstract class AppLocalizations {
   /// **'The verification could not be started. Try again in a moment.'**
   String get challengeStartFailed;
 
-  /// No description provided for @commonApply.
-  ///
-  /// In en, this message translates to:
-  /// **'Apply'**
-  String get commonApply;
-
   /// No description provided for @onboardingWelcomeTagline.
   ///
   /// In en, this message translates to:
@@ -2615,7 +2609,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingPresetsBody.
   ///
   /// In en, this message translates to:
-  /// **'Tap a preset to create a ready-to-go profile. You can edit it later.'**
+  /// **'Turn one on and it starts working right away. You can change everything later.'**
   String get onboardingPresetsBody;
 
   /// No description provided for @onboardingPresetAppsCount.
@@ -2647,6 +2641,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter Koru'**
   String get onboardingEnterKoru;
+
+  /// No description provided for @onboardingBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get onboardingBack;
+
+  /// No description provided for @onboardingPermissionsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking needs these three. Koru doesn\'t use the internet: nothing ever leaves the phone.'**
+  String get onboardingPermissionsIntro;
+
+  /// No description provided for @onboardingPermissionsOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'These can wait'**
+  String get onboardingPermissionsOptional;
+
+  /// No description provided for @onboardingMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Koru can\'t block yet'**
+  String get onboardingMissingTitle;
+
+  /// No description provided for @onboardingMissingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Still missing: {names}. Until you allow them, no app will be stopped. You\'ll find them in Settings › Permissions.'**
+  String onboardingMissingBody(String names);
+
+  /// No description provided for @onboardingMissingContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue anyway'**
+  String get onboardingMissingContinue;
+
+  /// No description provided for @onboardingMissingStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow them now'**
+  String get onboardingMissingStay;
+
+  /// No description provided for @onboardingPresetNoApps.
+  ///
+  /// In en, this message translates to:
+  /// **'None of its apps are installed'**
+  String get onboardingPresetNoApps;
+
+  /// No description provided for @onboardingPresetError.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Try again.'**
+  String get onboardingPresetError;
 
   /// No description provided for @onboardingSkipForNow.
   ///

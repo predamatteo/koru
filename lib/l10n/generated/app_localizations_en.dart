@@ -1487,9 +1487,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The verification could not be started. Try again in a moment.';
 
   @override
-  String get commonApply => 'Apply';
-
-  @override
   String get onboardingWelcomeTagline => 'A Maori symbol of inner growth.';
 
   @override
@@ -1515,7 +1512,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingPresetsBody =>
-      'Tap a preset to create a ready-to-go profile. You can edit it later.';
+      'Turn one on and it starts working right away. You can change everything later.';
 
   @override
   String onboardingPresetAppsCount(int count) {
@@ -1539,6 +1536,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingEnterKoru => 'Enter Koru';
+
+  @override
+  String get onboardingBack => 'Back';
+
+  @override
+  String get onboardingPermissionsIntro =>
+      'Blocking needs these three. Koru doesn\'t use the internet: nothing ever leaves the phone.';
+
+  @override
+  String get onboardingPermissionsOptional => 'These can wait';
+
+  @override
+  String get onboardingMissingTitle => 'Koru can\'t block yet';
+
+  @override
+  String onboardingMissingBody(String names) {
+    return 'Still missing: $names. Until you allow them, no app will be stopped. You\'ll find them in Settings › Permissions.';
+  }
+
+  @override
+  String get onboardingMissingContinue => 'Continue anyway';
+
+  @override
+  String get onboardingMissingStay => 'Allow them now';
+
+  @override
+  String get onboardingPresetNoApps => 'None of its apps are installed';
+
+  @override
+  String get onboardingPresetError => 'That didn\'t work. Try again.';
 
   @override
   String get onboardingSkipForNow => 'Skip for now';

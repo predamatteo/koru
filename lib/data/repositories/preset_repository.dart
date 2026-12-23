@@ -65,7 +65,8 @@ class PresetRepository {
     return presets;
   }
 
-  /// Crea il profilo dal preset e lo popola con intervals + blocked apps.
+  /// Crea il profilo dal preset, lo popola con intervals + blocked apps e lo
+  /// accende.
   /// Gli installed apps vengono filtrati: il native restituirà null per
   /// pacchetti non installati e il blocking engine semplicemente non li
   /// matcherà mai.
@@ -89,6 +90,8 @@ class PresetRepository {
           .toList(growable: false),
     );
     await _profileRepo.setAppsForProfile(id, preset.blockedPackages);
+    // Per ultimo: acceso solo quando è completo.
+    await _profileRepo.toggleProfile(id, true);
     return id;
   }
 }
