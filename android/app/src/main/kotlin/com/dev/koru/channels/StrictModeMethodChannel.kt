@@ -342,9 +342,6 @@ object StrictModeMethodChannel {
                             }
                         }
                     }
-                    "isStrictModeActive" -> {
-                        result.success(StrictModeStore.readMask(activity) != 0)
-                    }
                     else -> result.notImplemented()
                 }
             }

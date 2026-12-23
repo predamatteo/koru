@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/di/providers.dart';
-import '../../data/database/daos/intention_usage_events_dao.dart';
 import '../../data/database/daos/restricted_access_events_dao.dart';
 import '../../domain/entities/statistics_period.dart';
 
@@ -97,12 +96,4 @@ final perAppBreakdownProvider = StreamProvider<List<PerAppStatResult>>((ref) {
   return ref
       .watch(restrictedAccessEventsDaoProvider)
       .watchPerAppBreakdown(range.from, range.to);
-});
-
-/// Intentions selezionate (title + count) ordinate desc.
-final topIntentionsProvider = StreamProvider<List<IntentionUsageResult>>((ref) {
-  final range = _range(ref);
-  return ref
-      .watch(intentionUsageEventsDaoProvider)
-      .watchIntentionsUsages(range.from, range.to);
 });

@@ -56,7 +56,6 @@ final List<ProviderOrFamily> _koruDataProviders = [
   blocksTodayCountProvider,
   blockSkippedCountProvider,
   perAppBreakdownProvider,
-  topIntentionsProvider,
 
   // ── Screen time (UsageStatsManager nativo) ─────────────────────────────
   periodUsageProvider,

@@ -63,23 +63,11 @@ class PermissionChannel {
   Future<void> openUsageStatsSettings() =>
       _channel.invokeMethod<void>('openUsageStatsSettings');
 
-  Future<bool> checkOverlayPermission() async =>
-      (await _channel.invokeMethod<bool>('checkOverlayPermission')) ?? false;
-
   Future<void> openOverlaySettings() =>
       _channel.invokeMethod<void>('openOverlaySettings');
 
-  Future<bool> checkBatteryOptimization() async =>
-      (await _channel.invokeMethod<bool>('checkBatteryOptimization')) ?? false;
-
   Future<void> requestDisableBatteryOptimization() =>
       _channel.invokeMethod<void>('requestDisableBatteryOptimization');
-
-  /// `true` se Koru può postare notifiche (POST_NOTIFICATIONS concesso su
-  /// Android 13+ **e** notifiche dell'app non spente a mano).
-  Future<bool> checkNotificationPermission() async =>
-      (await _channel.invokeMethod<bool>('checkNotificationPermission')) ??
-      false;
 
   /// Mostra il dialog runtime di POST_NOTIFICATIONS (Android 13+) e risolve
   /// con l'esito. Quando il dialog non può comparire — API < 33, oppure
@@ -94,13 +82,6 @@ class PermissionChannel {
   /// nome della rete Wi-Fi. `true` ⇒ da ora il nome è leggibile.
   Future<bool> requestLocationPermission() async =>
       (await _channel.invokeMethod<bool>('requestLocationPermission')) ?? false;
-
-  /// Apre la pagina Notifiche di Koru nelle impostazioni di sistema.
-  Future<void> openAppNotificationSettings() =>
-      _channel.invokeMethod<void>('openAppNotificationSettings');
-
-  Future<bool> checkNotificationListener() async =>
-      (await _channel.invokeMethod<bool>('checkNotificationListener')) ?? false;
 
   Future<void> openNotificationListenerSettings() =>
       _channel.invokeMethod<void>('openNotificationListenerSettings');

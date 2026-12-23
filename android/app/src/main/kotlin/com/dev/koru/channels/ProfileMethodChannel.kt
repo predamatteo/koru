@@ -35,14 +35,6 @@ object ProfileMethodChannel {
                         reloadServiceProfiles()
                         result.success(null)
                     }
-                    "setProfilePaused" -> {
-                        reloadServiceProfiles()
-                        result.success(null)
-                    }
-                    "syncAll" -> {
-                        reloadServiceProfiles()
-                        result.success(null)
-                    }
                     "setActiveFontId" -> {
                         // Preferenza UI globale (font scelto in-app) → store
                         // cross-process letto dall'overlay nel processo

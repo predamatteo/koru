@@ -323,15 +323,5 @@ void main() {
       expect(await StrictModeChannel().getLockoutRemainingMs(), 0);
     });
 
-    test('isStrictModeActive returns bool', () async {
-      setMockHandler((_) async => true);
-      expect(await StrictModeChannel().isStrictModeActive(), isTrue);
-      expect(calls.first.method, 'isStrictModeActive');
-    });
-
-    test('isStrictModeActive returns false on null', () async {
-      setMockHandler((_) async => null);
-      expect(await StrictModeChannel().isStrictModeActive(), isFalse);
-    });
   });
 }

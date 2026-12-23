@@ -111,7 +111,6 @@ class StrictUnlockUnavailable extends StrictUnlockStart {
 ///   Può ritornare `PlatformException(INVALID_CODE|LOCKED_OUT|REPLAY)`.
 /// - `getRemainingAttempts` → int (tentativi rimasti prima del prossimo lockout).
 /// - `getLockoutRemainingMs` → int (0 se non in lockout).
-/// - `isStrictModeActive` → bool.
 /// - `startStrictUnlockChallenge {mask: int}` →
 ///   `{gridSize, columns, sequenceSlots, memorizeMs}`, oppure
 ///   `PlatformException(LOCKED_OUT|NOT_A_DOWNGRADE|STRICT_READ_ERROR)`.
@@ -282,6 +281,4 @@ class StrictModeChannel {
   Future<int> getLockoutRemainingMs() async =>
       (await _channel.invokeMethod<int>('getLockoutRemainingMs')) ?? 0;
 
-  Future<bool> isStrictModeActive() async =>
-      (await _channel.invokeMethod<bool>('isStrictModeActive')) ?? false;
 }

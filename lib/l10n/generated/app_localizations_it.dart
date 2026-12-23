@@ -12,17 +12,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get appName => 'Koru';
 
   @override
-  String get appTagline =>
-      'Un launcher minimalista e un blocker mindful per riprendersi l\'attenzione.';
-
-  @override
-  String get onboardingWelcomeTitle => 'Benvenuto in Koru';
-
-  @override
-  String get onboardingWelcomeSubtitle =>
-      'Koru è un simbolo di crescita interiore. Riprenditi il controllo della tua attenzione, un respiro alla volta.';
-
-  @override
   String get tabHome => 'Home';
 
   @override
@@ -38,19 +27,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get commonCancel => 'Annulla';
 
   @override
-  String get commonConfirm => 'Conferma';
-
-  @override
   String get commonContinue => 'Continua';
 
   @override
-  String get commonBack => 'Indietro';
-
-  @override
   String get commonSave => 'Salva';
-
-  @override
-  String get commonDelete => 'Elimina';
 
   @override
   String get commonEdit => 'Modifica';
@@ -71,19 +51,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get commonRemove => 'Rimuovi';
 
   @override
-  String get commonDone => 'Fatto';
-
-  @override
   String get commonClose => 'Chiudi';
 
   @override
   String get commonRetry => 'Riprova';
-
-  @override
-  String get commonSearch => 'Cerca';
-
-  @override
-  String get commonAll => 'Tutte';
 
   @override
   String get commonNone => 'Nessuna';

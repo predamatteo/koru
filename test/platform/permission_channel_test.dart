@@ -71,17 +71,6 @@ void main() {
   });
 
   group('PermissionChannel - overlay', () {
-    test('checkOverlayPermission returns bool', () async {
-      setMockHandler((_) async => true);
-      expect(await PermissionChannel().checkOverlayPermission(), isTrue);
-      expect(calls.first.method, 'checkOverlayPermission');
-    });
-
-    test('checkOverlayPermission returns false on null', () async {
-      setMockHandler((_) async => null);
-      expect(await PermissionChannel().checkOverlayPermission(), isFalse);
-    });
-
     test('openOverlaySettings invokes channel method', () async {
       setMockHandler((_) async => null);
       await PermissionChannel().openOverlaySettings();
@@ -90,17 +79,6 @@ void main() {
   });
 
   group('PermissionChannel - battery optimization', () {
-    test('checkBatteryOptimization returns bool', () async {
-      setMockHandler((_) async => true);
-      expect(await PermissionChannel().checkBatteryOptimization(), isTrue);
-      expect(calls.first.method, 'checkBatteryOptimization');
-    });
-
-    test('checkBatteryOptimization returns false on null', () async {
-      setMockHandler((_) async => null);
-      expect(await PermissionChannel().checkBatteryOptimization(), isFalse);
-    });
-
     test('requestDisableBatteryOptimization invokes channel method', () async {
       setMockHandler((_) async => null);
       await PermissionChannel().requestDisableBatteryOptimization();
@@ -109,17 +87,6 @@ void main() {
   });
 
   group('PermissionChannel - notifications (POST_NOTIFICATIONS)', () {
-    test('checkNotificationPermission returns bool', () async {
-      setMockHandler((_) async => true);
-      expect(await PermissionChannel().checkNotificationPermission(), isTrue);
-      expect(calls.first.method, 'checkNotificationPermission');
-    });
-
-    test('checkNotificationPermission returns false on null', () async {
-      setMockHandler((_) async => null);
-      expect(await PermissionChannel().checkNotificationPermission(), isFalse);
-    });
-
     test('requestLocationPermission returns native outcome', () async {
       setMockHandler((_) async => true);
       expect(await PermissionChannel().requestLocationPermission(), isTrue);
@@ -140,25 +107,9 @@ void main() {
       );
     });
 
-    test('openAppNotificationSettings invokes channel method', () async {
-      setMockHandler((_) async => null);
-      await PermissionChannel().openAppNotificationSettings();
-      expect(calls.first.method, 'openAppNotificationSettings');
-    });
   });
 
   group('PermissionChannel - notification listener', () {
-    test('checkNotificationListener returns bool', () async {
-      setMockHandler((_) async => true);
-      expect(await PermissionChannel().checkNotificationListener(), isTrue);
-      expect(calls.first.method, 'checkNotificationListener');
-    });
-
-    test('checkNotificationListener returns false on null', () async {
-      setMockHandler((_) async => null);
-      expect(await PermissionChannel().checkNotificationListener(), isFalse);
-    });
-
     test('openNotificationListenerSettings invokes channel method', () async {
       setMockHandler((_) async => null);
       await PermissionChannel().openNotificationListenerSettings();

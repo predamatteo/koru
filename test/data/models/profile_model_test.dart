@@ -96,12 +96,11 @@ final _en = enL10n;
 
 void main() {
   group('ProfileModel constructor defaults', () {
-    test('empty model: apps/websites/intervals/usageLimits default to []', () {
+    test('empty model: apps/websites/intervals default to []', () {
       final model = ProfileModel(data: buildProfile());
       expect(model.apps, isEmpty);
       expect(model.websites, isEmpty);
       expect(model.intervals, isEmpty);
-      expect(model.usageLimits, isEmpty);
     });
   });
 
@@ -191,20 +190,6 @@ void main() {
       );
     });
 
-    test('hasUsageLimit reflects ProfileType.usageLimit bit', () {
-      expect(
-        ProfileModel(
-          data: buildProfile(typeCombinations: ProfileType.usageLimit),
-        ).hasUsageLimit,
-        isTrue,
-      );
-      expect(
-        ProfileModel(
-          data: buildProfile(typeCombinations: ProfileType.time),
-        ).hasUsageLimit,
-        isFalse,
-      );
-    });
   });
 
   group('modeLabel', () {

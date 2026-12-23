@@ -33,40 +33,6 @@ void main() {
   });
 
   group('BlockingChannel - lifecycle', () {
-    test('startBlockingService invokes native method and returns bool', () async {
-      setMockHandler((_) async => true);
-      final result = await BlockingChannel().startBlockingService();
-      expect(result, isTrue);
-      expect(calls, hasLength(1));
-      expect(calls.first.method, 'startBlockingService');
-    });
-
-    test('startBlockingService returns false when native returns null', () async {
-      setMockHandler((_) async => null);
-      expect(await BlockingChannel().startBlockingService(), isFalse);
-    });
-
-    test('stopBlockingService returns bool', () async {
-      setMockHandler((_) async => true);
-      expect(await BlockingChannel().stopBlockingService(), isTrue);
-      expect(calls.first.method, 'stopBlockingService');
-    });
-
-    test('stopBlockingService returns false on null', () async {
-      setMockHandler((_) async => null);
-      expect(await BlockingChannel().stopBlockingService(), isFalse);
-    });
-
-    test('isBlockingServiceRunning returns bool', () async {
-      setMockHandler((_) async => true);
-      expect(await BlockingChannel().isBlockingServiceRunning(), isTrue);
-      expect(calls.first.method, 'isBlockingServiceRunning');
-    });
-
-    test('isBlockingServiceRunning returns false on null', () async {
-      setMockHandler((_) async => null);
-      expect(await BlockingChannel().isBlockingServiceRunning(), isFalse);
-    });
   });
 
   group('BlockingChannel - installed apps', () {

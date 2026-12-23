@@ -2,10 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart';
 import '../../data/database/daos/achievements_dao.dart';
-import '../../data/database/daos/intention_usage_events_dao.dart';
-import '../../data/database/daos/journal_dao.dart';
 import '../../data/database/daos/restricted_access_events_dao.dart';
-import '../../data/database/daos/streaks_dao.dart';
 import '../../data/local/hive_settings_service.dart';
 import '../../platform/platform_channel_service.dart';
 
@@ -30,20 +27,8 @@ final restrictedAccessEventsDaoProvider = Provider<RestrictedAccessEventsDao>(
   (ref) => ref.watch(appDatabaseProvider).restrictedAccessEventsDao,
 );
 
-final intentionUsageEventsDaoProvider = Provider<IntentionUsageEventsDao>(
-  (ref) => ref.watch(appDatabaseProvider).intentionUsageEventsDao,
-);
-
 final achievementsDaoProvider = Provider<AchievementsDao>(
   (ref) => ref.watch(appDatabaseProvider).achievementsDao,
-);
-
-final streaksDaoProvider = Provider<StreaksDao>(
-  (ref) => ref.watch(appDatabaseProvider).streaksDao,
-);
-
-final journalDaoProvider = Provider<JournalDao>(
-  (ref) => ref.watch(appDatabaseProvider).journalDao,
 );
 
 /// Facade per i MethodChannel/EventChannel del native.

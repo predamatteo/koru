@@ -14,15 +14,8 @@ class HiveKeys {
 
   // ─── settings box keys ─────────────────────────────────────────────────────
   static const String strictModeEnabled = 'STRICT_MODE_ENABLED';
-  static const String isLauncherDefault = 'IS_LAUNCHER_DEFAULT';
   static const String monochromeEnabled = 'MONOCHROME_ENABLED';
   static const String localeCode = 'LOCALE_CODE';
-  static const String themeMode = 'THEME_MODE';
-  static const String intentionsMode = 'INTENTIONS_MODE';
-  static const String privacyPolicyAccepted = 'PRIVACY_POLICY_ACCEPTED';
-  static const String accessibilityPrivacyAccepted = 'ACCESSIBILITY_PRIVACY_ACCEPTED';
-  static const String lastMoodCheckInDay = 'LAST_MOOD_CHECK_IN_DAY';
-  static const String firstInstallTimestamp = 'FIRST_INSTALL_TIMESTAMP';
 
   /// Durata minima, in secondi, del countdown dell'overlay di blocco. È un
   /// pavimento globale: il native lo alza sopra il countdown per-app e sopra
@@ -37,17 +30,9 @@ class HiveKeys {
 
   // ─── onboarding box keys ───────────────────────────────────────────────────
   static const String isOnboardingPassed = 'IS_ONBOARDING_PASSED';
-  static const String isPermissionsPassed = 'IS_PERMISSIONS_PASSED';
-  static const String isDemoPassed = 'IS_DEMO_PASSED';
-  static const String isPresetApplied = 'IS_PRESET_APPLIED';
-  static const String isLauncherPromptShown = 'IS_LAUNCHER_PROMPT_SHOWN';
 
   // ─── ui_state box keys ─────────────────────────────────────────────────────
   static const String activeFontId = 'ACTIVE_FONT_ID';
-  static const String activeColorSchemeId = 'ACTIVE_COLOR_SCHEME_ID';
-  static const String lastSeenDrawerLetter = 'LAST_SEEN_DRAWER_LETTER';
-  static const String lastTabIndex = 'LAST_TAB_INDEX';
-  static const String coachmarksDismissed = 'COACHMARKS_DISMISSED';
   /// Package scelto dall'utente per shortcut sinistro del launcher (default: dialer).
   static const String launcherLeftShortcut = 'LAUNCHER_LEFT_SHORTCUT';
   /// Package scelto per shortcut destro del launcher (default: camera).
@@ -61,8 +46,6 @@ class HiveKeys {
   static const String launcherSwipeRight = 'LAUNCHER_SWIPE_RIGHT';
 
   // ─── cache box keys ────────────────────────────────────────────────────────
-  /// Mappa packageName → icon base64, invalidata su install/uninstall events.
-  static const String appIconCache = 'APP_ICON_CACHE';
 
   /// Inventario app (JSON: lista `{packageName, label}`) dell'ultimo fetch
   /// nativo riuscito. Fallback per il drawer al cold start (stale-while-

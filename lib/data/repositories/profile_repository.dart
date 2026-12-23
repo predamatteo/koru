@@ -48,7 +48,6 @@ class ProfileRepository {
     apps: await _db.getAppsForProfile(profile.id),
     websites: await _db.getWebsiteRulesForProfile(profile.id),
     intervals: await _db.getIntervalsForProfile(profile.id),
-    usageLimits: await _db.getUsageLimitsForProfile(profile.id),
     wifiSsids: await getWifisForProfile(profile.id),
   );
 

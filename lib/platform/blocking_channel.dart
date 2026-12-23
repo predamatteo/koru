@@ -144,19 +144,6 @@ class BlockingChannel {
   static const _channel = MethodChannel('com.koru/blocking');
 
   // =========================================================================
-  // Concern: service lifecycle (LockForegroundService di backup).
-  // =========================================================================
-
-  Future<bool> startBlockingService() async =>
-      (await _channel.invokeMethod<bool>('startBlockingService')) ?? false;
-
-  Future<bool> stopBlockingService() async =>
-      (await _channel.invokeMethod<bool>('stopBlockingService')) ?? false;
-
-  Future<bool> isBlockingServiceRunning() async =>
-      (await _channel.invokeMethod<bool>('isBlockingServiceRunning')) ?? false;
-
-  // =========================================================================
   // Concern: inventario app installate (drawer / launcher / merge provider).
   // =========================================================================
 

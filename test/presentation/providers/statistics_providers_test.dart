@@ -282,40 +282,4 @@ void main() {
       expect(rows.last.count, 1);
     });
   });
-
-  group('topIntentionsProvider', () {
-    test('returns intention titles sorted by usage count desc', () async {
-      final h = buildTestContainer();
-      addTearDown(h.dispose);
-
-      final today = _todayKey();
-      final now = DateTime.now().millisecondsSinceEpoch;
-      // 3x "check_messages", 1x "post"
-      for (var i = 0; i < 3; i++) {
-        await h.db.intentionUsageEventsDao.insertEvent(
-          IntentionUsageEventsCompanion.insert(
-            occurredAt: now,
-            dayStartDate: today,
-            packageName: 'com.x',
-            intentionName: 'check_messages',
-          ),
-        );
-      }
-      await h.db.intentionUsageEventsDao.insertEvent(
-        IntentionUsageEventsCompanion.insert(
-          occurredAt: now,
-          dayStartDate: today,
-          packageName: 'com.x',
-          intentionName: 'post',
-        ),
-      );
-
-      final rows = await h.container.read(topIntentionsProvider.stream).first;
-      expect(rows, hasLength(2));
-      expect(rows.first.title, 'check_messages');
-      expect(rows.first.usageCount, 3);
-      expect(rows.last.title, 'post');
-      expect(rows.last.usageCount, 1);
-    });
-  });
 }

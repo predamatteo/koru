@@ -7,31 +7,15 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/diagnostics/black_box.dart';
 import 'daos/achievements_dao.dart';
-import 'daos/intention_usage_events_dao.dart';
-import 'daos/journal_dao.dart';
 import 'daos/restricted_access_events_dao.dart';
-import 'daos/streaks_dao.dart';
 import 'tables/achievements_unlocked_table.dart';
-import 'tables/journal_entries_table.dart';
-import 'tables/adult_content_sites_table.dart';
 import 'tables/app_profile_relations_table.dart';
 import 'tables/applications_table.dart';
-import 'tables/block_sessions_table.dart';
-import 'tables/blocking_configs_table.dart';
-import 'tables/browser_configs_table.dart';
-import 'tables/emergency_unblocks_table.dart';
 import 'tables/favorites_table.dart';
-import 'tables/geo_addresses_table.dart';
-import 'tables/intention_usage_events.dart';
 import 'tables/intervals_table.dart';
 import 'tables/launcher_folders_table.dart';
-import 'tables/mood_check_ins_table.dart';
 import 'tables/profiles_table.dart';
 import 'tables/restricted_access_events.dart';
-import 'tables/settings_table.dart';
-import 'tables/streak_state_table.dart';
-import 'tables/usage_limits_table.dart';
-import 'tables/used_backdoor_codes_table.dart';
 import 'tables/website_rules_table.dart';
 import 'tables/wifi_networks_table.dart';
 
@@ -86,31 +70,15 @@ part 'app_database.g.dart';
     AppProfileRelations,
     WebsiteRules,
     Intervals,
-    UsageLimits,
-    GeoAddresses,
     WifiNetworks,
-    BlockSessions,
-    BrowserConfigs,
-    AdultContentSites,
-    BlockingConfigs,
-    MoodCheckIns,
-    EmergencyUnblocks,
-    UsedBackdoorCodes,
-    Settings,
     RestrictedAccessEvents,
-    IntentionUsageEvents,
     Favorites,
     LauncherFolders,
     AchievementsUnlocked,
-    StreakState,
-    JournalEntries,
   ],
   daos: [
     RestrictedAccessEventsDao,
-    IntentionUsageEventsDao,
     AchievementsDao,
-    StreaksDao,
-    JournalDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -119,7 +87,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -133,34 +101,13 @@ class AppDatabase extends _$AppDatabase {
           await customStatement(
             'CREATE INDEX idx_rae_pkg_day ON restricted_access_events (package_name, day_start_date)',
           );
-          await customStatement(
-            'CREATE INDEX idx_iue_day ON intention_usage_events (day_start_date)',
-          );
-          await customStatement(
-            'CREATE INDEX idx_iue_pkg_day ON intention_usage_events (package_name, day_start_date)',
-          );
-
-          // Seed default blocking overlay config.
-          await into(blockingConfigs).insert(
-            BlockingConfigsCompanion.insert(
-              id: 'default',
-              customTitle: const Value('Take a breath'),
-              customSubtitle: const Value('This app is paused by your Koru profile.'),
-              customExitButtonText: const Value('Go back'),
-              customColorHex: const Value('#A85449'),
-            ),
-          );
         },
         onUpgrade: (m, from, to) async {
           if (from < 2) {
-            // v2: achievements & streaks (Phase 2).
+            // v2: achievements.
             await m.createTable(achievementsUnlocked);
-            await m.createTable(streakState);
           }
-          if (from < 3) {
-            // v3: journaling (Phase 2).
-            await m.createTable(journalEntries);
-          }
+          // v3 creava journal_entries, eliminata in v7.
           if (from < 4) {
             // v4: cartelle per le app preferite del launcher. Additiva: la
             // colonna folderId nasce NULL su tutti i favoriti esistenti, che
@@ -203,8 +150,48 @@ class AppDatabase extends _$AppDatabase {
             // silenzio. Vedi `db_schema_contract_test.dart`.
             await m.addColumn(profiles, profiles.skipAllowance);
           }
+          if (from < 7 && to >= 7) {
+            // v7: via le tabelle senza più nessun lettore. Configurazioni e log
+            // tecnici cadono sempre; quelle che possono contenere qualcosa
+            // scritto dall'utente solo se VUOTE: una tabella orfana non costa
+            // nulla, un dato perso non torna.
+            for (final t in _v7TechnicalTables) {
+              await customStatement('DROP TABLE IF EXISTS $t');
+            }
+            for (final t in _v7UserDataTables) {
+              await _dropIfEmpty(t);
+            }
+          }
         },
       );
+
+  static const _v7TechnicalTables = [
+    'geo_addresses',
+    'browser_configs',
+    'blocking_configs',
+    'emergency_unblocks',
+    'used_backdoor_codes',
+    'adult_content_sites',
+    'usage_limits',
+    'block_sessions',
+    'settings',
+  ];
+  static const _v7UserDataTables = [
+    'mood_check_ins',
+    'journal_entries',
+    'intention_usage_events',
+    'streak_state',
+  ];
+
+  Future<void> _dropIfEmpty(String table) async {
+    final exists = await customSelect(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+      variables: [Variable.withString(table)],
+    ).get();
+    if (exists.isEmpty) return;
+    final rows = await customSelect('SELECT 1 FROM $table LIMIT 1').get();
+    if (rows.isEmpty) await customStatement('DROP TABLE $table');
+  }
 
   // --- Profile queries ---
   Future<List<Profile>> getAllProfiles() => select(profiles).get();
@@ -341,27 +328,6 @@ class AppDatabase extends _$AppDatabase {
       }
     });
   }
-
-  // --- Usage limit queries ---
-  Future<List<UsageLimit>> getUsageLimitsForProfile(int profileId) =>
-      (select(usageLimits)..where((u) => u.profileId.equals(profileId))).get();
-
-  // --- Block session queries ---
-  Future<int> insertBlockSession(String name, int timestamp) => into(blockSessions)
-      .insert(BlockSessionsCompanion.insert(name: name, timestamp: timestamp));
-  Future<List<BlockSession>> getBlockSessionsInRange(int startMs, int endMs) =>
-      (select(blockSessions)
-            ..where(
-              (s) => s.timestamp.isBiggerOrEqualValue(startMs) &
-                  s.timestamp.isSmallerThanValue(endMs),
-            ))
-          .get();
-
-  // --- Mood queries ---
-  Future<MoodCheckIn?> getMoodForDate(String day) =>
-      (select(moodCheckIns)..where((m) => m.day.equals(day))).getSingleOrNull();
-  Future<int> upsertMood(MoodCheckInsCompanion mood) =>
-      into(moodCheckIns).insert(mood, mode: InsertMode.insertOrReplace);
 
   // --- Favorites queries (Koru launcher) ---
   Stream<List<Favorite>> watchFavorites() => (select(favorites)

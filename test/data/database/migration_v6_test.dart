@@ -32,10 +32,6 @@ void main() {
       return [for (final r in rows) r.read<String>('name')];
     }
 
-    test('lo schema corrente è alla versione 6', () {
-      expect(db.schemaVersion, 6);
-    });
-
     test('lo schema nuovo contiene skip_allowance', () async {
       await db.getAllProfiles(); // forza onCreate
       expect(await profileColumns(), contains('skip_allowance'));

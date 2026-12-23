@@ -23,7 +23,6 @@ void _invalidateStats(Ref ref) {
   ref.invalidate(blocksTodayCountProvider);
   ref.invalidate(blockSkippedCountProvider);
   ref.invalidate(perAppBreakdownProvider);
-  ref.invalidate(topIntentionsProvider);
   // Contatore reel: cresce mentre Koru è in background (lo incrementa
   // l'AccessibilityService), quindi il rientro nell'app è esattamente il
   // momento in cui il numero mostrato è più stantìo. Costa una lettura di file

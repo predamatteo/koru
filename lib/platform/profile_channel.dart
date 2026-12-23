@@ -16,14 +16,6 @@ class ProfileChannel {
         'enabled': enabled,
       });
 
-  Future<void> setProfilePaused(int profileId, {int? pausedUntilMs}) =>
-      _channel.invokeMethod<void>('setProfilePaused', {
-        'profileId': profileId,
-        'pausedUntilMs': pausedUntilMs,
-      });
-
-  Future<void> syncAll() => _channel.invokeMethod<void>('syncAll');
-
   /// Propaga al native il font scelto dall'utente (KoruFont.id). L'overlay di
   /// blocco gira nel processo `:accessibility`, che non legge Hive: il native
   /// lo persiste in uno store cross-process e lo applica all'overlay.
